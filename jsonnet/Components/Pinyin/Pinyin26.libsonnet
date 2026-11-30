@@ -110,10 +110,11 @@ local getAlphabeticButtonSize(name) =
     portraitNormalButtonSize
   );
 
-local newKeyLayout(isDark=false, isPortrait=true, keyboardType=KeyboardType.Chinese) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=KeyboardType.Chinese) =
   local isAlphabetic = keyboardType == KeyboardType.English;
+  local keyboardHeightVar = commonButtons.keyboardHeight(isPad);
   {
-    keyboardHeight: if isPortrait then commonButtons.keyboardHeight.portrait else commonButtons.keyboardHeight.landscape,
+    keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
   + keyboardLayout(keyboardType)
@@ -221,15 +222,16 @@ local newKeyLayout(isDark=false, isPortrait=true, keyboardType=KeyboardType.Chin
   // keyboardType=Temp26Key 表示这个26键布局是临时使用的，比如当前是拼音17键布局，但是想使用雾凇方案中的 V 模式
   // 只在非26键布局下额外生成一个26键布局，action 使用 character，把动作发给 Rime 处理
   // 和主键盘的区别在于"中英切换键"改为"返回"键
-  new(isDark, isPortrait, keyboardType=KeyboardType.Chinese):
-    local insets = if isPortrait then commonButtons.backgroundInsets.portrait else commonButtons.backgroundInsets.landscape;
+  new(isDark, isPad, isPortrait, keyboardType=KeyboardType.Chinese):
+    local backgroundInsetsVar = commonButtons.backgroundInsets(isPad);
+    local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
     local extraParams = {
       insets: insets,
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPortrait, if keyboardType == KeyboardType.Chinese then 'pinyin' else 'alphabetic')
+    + toolbar.new(isDark, isPad, isPortrait, if keyboardType == KeyboardType.Chinese then 'pinyin' else 'alphabetic')
     + basicStyle.newKeyboardBackgroundStyle(isDark)
     + basicStyle.newAlphabeticButtonBackgroundStyle(isDark, extraParams)
     + basicStyle.newSystemButtonBackgroundStyle(isDark, extraParams)
@@ -238,7 +240,7 @@ local newKeyLayout(isDark=false, isPortrait=true, keyboardType=KeyboardType.Chin
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPortrait, keyboardType)
+    + newKeyLayout(isDark, isPad, isPortrait, keyboardType)
     // Notifications
     + basicStyle.rimeSchemaChangedNotification
 }

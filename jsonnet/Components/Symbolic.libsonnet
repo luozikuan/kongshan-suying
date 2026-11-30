@@ -3,11 +3,11 @@ local symbolicRow = import './Symbolic/SymbolicRow.libsonnet';
 local symbolicClassified = import './Symbolic/SymbolicClassified.libsonnet';
 
 {
-  new(isDark, isPortrait):
+  new(isDark, isPad, isPortrait):
   if settings.symbolicLayout == 'row' then
-    symbolicRow.new(isDark, isPortrait, symbolicRow.KeyboardType.Chinese)
+    symbolicRow.new(isDark, isPad, isPortrait, symbolicRow.KeyboardType.Chinese)
   else if settings.symbolicLayout == 'classified' then
-    symbolicClassified.new(isDark, isPortrait)
+    symbolicClassified.new(isDark, isPad, isPortrait)
   else
     assert false : 'wrong symbolic layout type, settings.symbolicLayout=' + settings.symbolicLayout;
     {}

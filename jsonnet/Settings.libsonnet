@@ -40,11 +40,6 @@
   spaceButtonComposingText: '选定',
 
 
-  # 是否为 iPad 设备，目前仅用于调整高度
-  # true 是 iPad，false 是 iPhone
-  iPad: false,
-
-
   # 空格键方案名称显示位置
   # x, y 取值范围为 [0, 1]
   # x 值越小越靠左，y 值越小越靠上

@@ -7,6 +7,7 @@ local symbolicComponent = import 'Components/Symbolic.libsonnet';
 local symbolicRowEnComponent = import 'Components/Symbolic/SymbolicRowEn.libsonnet';
 local panelComponent = import 'Components/Panel.libsonnet';
 local settings = import 'Settings.libsonnet';
+local utils = import 'Utils/Utils.libsonnet';
 
 local nameToComponent = {
   pinyin: pinyinComponent,
@@ -21,8 +22,8 @@ local nameToComponent = {
   [if settings.symbolicLayout == 'row' then 'symbolicRowEn']: symbolicRowEnComponent,
 };
 
-local getFileName(componentName, isPortrait) =
-  componentName + (if isPortrait then 'Portrait' else 'Landscape');
+local getFileName(componentName, isPad, isPortrait) =
+  (if isPad then 'pad' else '') + utils.capitalize(componentName) + (if isPortrait then 'Portrait' else 'Landscape');
 
 local keySoundConfig = {
   // keySound: {
@@ -43,15 +44,17 @@ local keySoundConfig = {
 };
 
 local config = {
+  author: '罗滋宽'
+} + {
   [name]: {
-    iPhone: {
-      portrait: getFileName(name, isPortrait=true),
-      landscape: getFileName(name, isPortrait=false),
+    phone: {
+      portrait: getFileName(name, isPad=false, isPortrait=true),
+      landscape: getFileName(name, isPad=false, isPortrait=false),
     },
-    iPad: {
-      portrait: getFileName(name, isPortrait=true),
-      landscape: getFileName(name, isPortrait=false),
-      floating: getFileName(name, isPortrait=true),
+    pad: {
+      portrait: getFileName(name, isPad=true, isPortrait=true),
+      landscape: getFileName(name, isPad=true, isPortrait=false),
+      floating: getFileName(name, isPad=false, isPortrait=true), // 浮动键盘始终为非 Pad 模式
     },
   } for name in std.objectFields(nameToComponent)
 } + keySoundConfig;
@@ -71,10 +74,11 @@ function(debug=false)
 // 键盘布局文件: light/dark × portrait/landscape
 + std.foldl(function(acc, x) acc + x, [
   {
-    [theme + '/' + getFileName(name, isPortrait=isPortrait) + '.yaml']:
-      toString(nameToComponent[name].new(isDark=(theme == 'dark'), isPortrait=isPortrait))
+    [theme + '/' + getFileName(name, isPad=isPad, isPortrait=isPortrait) + '.yaml']:
+      toString(nameToComponent[name].new(isDark=(theme == 'dark'), isPad=isPad, isPortrait=isPortrait))
     for name in std.objectFields(nameToComponent)
   }
   for theme in ['light', 'dark']
   for isPortrait in [true, false]
+  for isPad in [false, true]
 ], {})

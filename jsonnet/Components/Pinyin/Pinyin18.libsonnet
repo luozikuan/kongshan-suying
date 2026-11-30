@@ -83,9 +83,11 @@ local getAlphabeticButtonSize(name) =
     {}
   );
 
-local newKeyLayout(isDark=false, isPortrait=true) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=true) =
   {
-    keyboardHeight: if isPortrait then commonButtons.keyboardHeight.portrait else commonButtons.keyboardHeight.landscape,
+    local keyboardHeightVar = commonButtons.keyboardHeight(isPad),
+
+    keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
   + keyboardLayout
@@ -152,15 +154,16 @@ local newKeyLayout(isDark=false, isPortrait=true) =
 ;
 
 {
-  new(isDark, isPortrait):
-    local insets = if isPortrait then commonButtons.backgroundInsets.portrait else commonButtons.backgroundInsets.landscape;
+  new(isDark, isPad, isPortrait):
+    local backgroundInsetsVar = commonButtons.backgroundInsets(isPad);
+    local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
     local extraParams = {
       insets: insets,
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPortrait, 'pinyin')
+    + toolbar.new(isDark, isPad, isPortrait, 'pinyin')
     + basicStyle.newKeyboardBackgroundStyle(isDark)
     + basicStyle.newAlphabeticButtonBackgroundStyle(isDark, extraParams)
     + basicStyle.newSystemButtonBackgroundStyle(isDark, extraParams)
@@ -169,7 +172,7 @@ local newKeyLayout(isDark=false, isPortrait=true) =
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPortrait)
+    + newKeyLayout(isDark, isPad, isPortrait)
     // Notifications
     + basicStyle.rimeSchemaChangedNotification
 }

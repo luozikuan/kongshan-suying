@@ -16,7 +16,7 @@ local settings = import '../Settings.libsonnet';
   local root = self,
 
   // 键盘高度（不含工具栏）
-  keyboardHeight: if !settings.iPad then
+  keyboardHeight(isPad=false): if !isPad then
     {
       portrait: 216,  // 54 * 4
       landscape: 160,  // 40 * 4
@@ -28,7 +28,7 @@ local settings = import '../Settings.libsonnet';
     },
 
   // 按键背景内边距
-  backgroundInsets: if !settings.iPad then
+  backgroundInsets(isPad=false): if !isPad then
     {
       portrait: { top: 5, left: 3, bottom: 5, right: 3 },
       landscape: { top: 3, left: 3, bottom: 3, right: 3 },
@@ -121,24 +121,6 @@ local settings = import '../Settings.libsonnet';
     },
   },
 
-  functionButton: {
-    name: 'functionButton',
-    params: {
-      action: { shortcut: '#selectText' },
-      systemImageName: { ios: 'selection.pin.in.out', android: 'select_all'},
-
-      whenKeyboardAction: [
-        {
-          notificationKeyboardAction: {
-            shortcut: '#selectText'
-          },
-          action: { shortcut: '#cut' },
-          systemImageName: { ios: 'scissors', android: 'content_cut'},
-        },
-      ],
-    },
-  },
-
   goBackButton: {
     name: 'goBackButton',
     params: {
@@ -183,19 +165,6 @@ local settings = import '../Settings.libsonnet';
         }
       }
     }
-    + ( // 对于 iPad 设备，长按数字键可以切换到 iOS 系统键盘列表中的下一个键盘
-      if settings.iPad then {
-        longPress: [
-          {
-            systemImageName: { ios: 'globe', android: 'language'},
-            action: 'nextKeyboard',
-            selected: true,
-          },
-        ],
-      }
-      else {}
-    )
-    ,
   },
 
   symbolicButton: {

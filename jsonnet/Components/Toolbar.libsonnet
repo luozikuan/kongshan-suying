@@ -157,7 +157,7 @@ local newButtons(isDark=false) =
     keyboardParams.toolbarButton.toolbarDismissButton.params,
   );
 
-local newToolbar(isDark=false, isPortrait=false, keyboardName, params={}) =
+local newToolbar(isDark=false, isPad=false, isPortrait=false, keyboardName, params={}) =
   local slideButtons =
   [
     local btn = keyboardParams.toolbarButton[toolbarButtonNames[buttonCode - 1]];

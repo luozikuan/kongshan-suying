@@ -79,9 +79,9 @@ local newKeyboardBackgroundStyle(isDark=false, params={}) = {
 
 // 浮动键盘按钮背景样式
 local floatingKeyboardButtonBackgroundStyleName = 'floatingKeyboardButtonBackgroundStyle';
-local newFloatingKeyboardButtonBackgroundStyle(isDark=false, params={}) = {
+local newFloatingKeyboardButtonBackgroundStyle(isDark=false, isPad=false, params={}) = {
   [floatingKeyboardButtonBackgroundStyleName]: utils.newGeometryStyle({
-    insets: toolbarParams.floatingKeyboard.button.backgroundInsets.portrait,
+    insets: toolbarParams.floatingKeyboard.button.backgroundInsets(isPad).portrait,
     normalColor: colors.standardButtonBackgroundColor,
     highlightColor: colors.standardButtonHighlightedBackgroundColor,
     cornerRadius: buttonCornerRadius,

@@ -2,6 +2,6 @@ local settings = import '../../Settings.libsonnet';
 local numericRow = import 'NumericRow.libsonnet';
 
 {
-  new(isDark, isPortrait):
-    numericRow.new(isDark, isPortrait, numericRow.KeyboardType.English)
+  new(isDark, isPad, isPortrait):
+    numericRow.new(isDark, isPad, isPortrait, numericRow.KeyboardType.English)
 }

@@ -52,8 +52,8 @@ local newKeyLayout(isDark=false, isPortrait=false) =
       {});
 
 {
-  new(isDark=false, isPortrait=false):
+  new(isDark=false, isPad=false, isPortrait=false):
     basicStyle.newKeyboardBackgroundStyle(isDark)
-    + basicStyle.newFloatingKeyboardButtonBackgroundStyle(isDark)
+    + basicStyle.newFloatingKeyboardButtonBackgroundStyle(isDark, isPad)
     + newKeyLayout(isDark, isPortrait),
 }

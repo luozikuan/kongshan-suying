@@ -43,7 +43,7 @@ local settings = import '../Settings.libsonnet';
     },
 
     button: {
-      backgroundInsets: if !settings.iPad then
+      backgroundInsets(isPad=false): if !isPad then
         {
           portrait: { top: 6, left: 3, bottom: 6, right: 3 },
           landscape: { top: 3, left: 3, bottom: 3, right: 3 },

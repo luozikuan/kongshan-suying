@@ -104,10 +104,12 @@ local getButtonSize(name) =
     {}
   );
 
-local newKeyLayout(isDark=false, isPortrait=false, keyboardType=KeyboardType.Chinese) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=false, keyboardType=KeyboardType.Chinese) =
   local isAlphabetic = keyboardType == KeyboardType.English;
   {
-    keyboardHeight: if isPortrait then commonButtons.keyboardHeight.portrait else commonButtons.keyboardHeight.landscape,
+    local keyboardHeightVar = commonButtons.keyboardHeight(isPad),
+
+    keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
   + keyboardLayout
@@ -179,15 +181,16 @@ local newKeyLayout(isDark=false, isPortrait=false, keyboardType=KeyboardType.Chi
   KeyboardType:: KeyboardType,
 
   // 从拼音键盘切过来时，keyboardType 为 KeyboardType.Chinese；从英文键盘切过来时，keyboardType 为 KeyboardType.English
-  new(isDark, isPortrait, keyboardType=KeyboardType.Chinese):
-    local insets = if isPortrait then commonButtons.backgroundInsets.portrait else commonButtons.backgroundInsets.landscape;
+  new(isDark, isPad, isPortrait, keyboardType=KeyboardType.Chinese):
+    local backgroundInsetsVar = commonButtons.backgroundInsets(isPad);
+    local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
     local extraParams = {
       insets: insets,
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPortrait, 'symbolic')
+    + toolbar.new(isDark, isPad, isPortrait, 'symbolic')
     + basicStyle.newKeyboardBackgroundStyle(isDark)
     + basicStyle.newAlphabeticButtonBackgroundStyle(isDark, extraParams)
     + basicStyle.newSystemButtonBackgroundStyle(isDark, extraParams)
@@ -196,6 +199,6 @@ local newKeyLayout(isDark=false, isPortrait=false, keyboardType=KeyboardType.Chi
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPortrait, keyboardType)
+    + newKeyLayout(isDark, isPad, isPortrait, keyboardType)
     // Notifications
 }

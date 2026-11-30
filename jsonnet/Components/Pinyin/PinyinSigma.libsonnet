@@ -133,9 +133,11 @@ local getAlphabeticButtonSize(name) =
     {}
   );
 
-local newKeyLayout(isDark=false, isPortrait=true) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=true) =
   {
-    keyboardHeight: if isPortrait then commonButtons.keyboardHeight.portrait else commonButtons.keyboardHeight.landscape,
+    local keyboardHeightVar = commonButtons.keyboardHeight(isPad),
+
+    keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
   + keyboardLayout
@@ -186,7 +188,7 @@ local newKeyLayout(isDark=false, isPortrait=true) =
   )
 ;
 
-local backgroundInsets = if !settings.iPad then
+local backgroundInsets(isPad=false) = if !isPad then
 {
   portrait: { top: 3, left: 3, bottom: 3, right: 3 },
   landscape: { top: 2, left: 3, bottom: 2, right: 3 },
@@ -198,15 +200,16 @@ else
 };
 
 {
-  new(isDark, isPortrait):
-    local insets = if isPortrait then backgroundInsets.portrait else backgroundInsets.landscape;
+  new(isDark, isPad, isPortrait):
+    local backgroundInsetsVar = backgroundInsets(isPad);
+    local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
     local extraParams = {
       insets: insets,
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPortrait, 'pinyin')
+    + toolbar.new(isDark, isPad, isPortrait, 'pinyin')
     + firstRowStyle.style
     + secondRowStyle.style
     + thirdRowStyle.style
@@ -219,7 +222,7 @@ else
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPortrait)
+    + newKeyLayout(isDark, isPad, isPortrait)
     // Notifications
     + basicStyle.rimeSchemaChangedNotification
 }
