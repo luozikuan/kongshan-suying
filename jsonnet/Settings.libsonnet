@@ -109,8 +109,12 @@
 
   # shiftButton 的功能定义
   shiftButtonParams: {
-    systemImageName: 'shift',
     action: 'shift',
+    systemImageName: 'shift',
+
+    # action: { character: '`' },
+    # systemImageName: { ios: 'text.magnifyingglass', android: 'saved_search' },
+    # text: '反查',
 
     uppercased: { systemImageName: 'shift.fill', },
     capsLocked: { systemImageName: { ios: 'capslock.fill', android: 'shift_lock'}, },
@@ -123,6 +127,14 @@
       # action: 'tab',
       # systemImageName: { ios: 'arrow.right.to.line', android: 'keyboard_tab'},
       # text: 'Tab',
+    },
+
+    OnAlphabetic: {
+      systemImageName: 'shift',
+      action: 'shift',
+      text: null,
+
+      whenPreeditChanged: null
     },
   },
 
