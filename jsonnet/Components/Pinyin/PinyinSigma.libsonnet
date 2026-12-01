@@ -1,7 +1,6 @@
+local rowLayout = import '../../Styles/RowLayout.libsonnet';
 local buttons = import '../../Buttons/LayoutSigma.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
-local toolbarParams = import '../../Buttons/Toolbar.libsonnet';
-local settings = import '../../Settings.libsonnet';
 local basicStyle = import '../../Styles/BasicStyle.libsonnet';
 local preedit = import '../Preedit.libsonnet';
 local toolbar = import '../Toolbar.libsonnet';
@@ -55,83 +54,59 @@ local fourthRowStyle = {
   },
 };
 
-local keyboardLayout = {
-  keyboardLayout: [
-    {
-      HStack: {
-        style: firstRowStyle.name,
-        subviews: [
-          { Cell: buttons.qButton.name },
-          { Cell: buttons.tButton.name },
-          { Cell: buttons.lButton.name },
-          { Cell: buttons.nButton.name },
-          { Cell: buttons.cButton.name },
-        ],
-      },
-    },
-    {
-      HStack: {
-        style: secondRowStyle.name,
-        subviews: [
-          { Cell: buttons.jButton.name },
-          { Cell: buttons.eButton.name },
-          { Cell: buttons.oButton.name },
-          { Cell: buttons.yButton.name },
-          { Cell: buttons.zButton.name },
-        ],
-      },
-    },
-    {
-      HStack: {
-        style: thirdRowStyle.name,
-        subviews: [
-          { Cell: buttons.xButton.name },
-          { Cell: buttons.wButton.name },
-          { Cell: buttons.aButton.name },
-          { Cell: buttons.sButton.name },
-        ],
-      },
-    },
-    {
-      HStack: {
-        style: fourthRowStyle.name,
-        subviews: [
-          { Cell: commonButtons.enterButton.name },
-          { Cell: buttons.commaButton.name },
-          { Cell: commonButtons.spaceButton.name },
-          { Cell: buttons.alphabeticButton.name },
-          { Cell: commonButtons.backspaceButton.name },
-        ],
-      },
-    },
-  ],
-};
-
-local getAlphabeticButtonSize(name) =
-  local extra = {
-    [buttons.qButton.name]: { size: { width: { percentage: 0.18 } } },
-    [buttons.tButton.name]: { size: { width: { percentage: 0.23 } } },
-    [buttons.lButton.name]: { size: { width: { percentage: 0.18 } } },
-    [buttons.nButton.name]: { size: { width: { percentage: 0.23 } } },
-    [buttons.cButton.name]: { size: { width: { percentage: 0.18 } } },
-
-    [buttons.jButton.name]: { size: { width: { percentage: 0.16 } } },
-    [buttons.eButton.name]: { size: { width: { percentage: 0.20 } } },
-    [buttons.oButton.name]: { size: { width: { percentage: 0.28 } } },
-    [buttons.yButton.name]: { size: { width: { percentage: 0.20 } } },
-    [buttons.zButton.name]: { size: { width: { percentage: 0.16 } } },
-
-    [buttons.xButton.name]: { size: { width: { percentage: 0.22 } } },
-    [buttons.wButton.name]: { size: { width: { percentage: 0.28 } } },
-    [buttons.aButton.name]: { size: { width: { percentage: 0.28 } } },
-    [buttons.sButton.name]: { size: { width: { percentage: 0.22 } } },
+local keyboardLayout(isDark) =
+  local letter(button) = {
+    Cell: button,
+    extraParam: basicStyle.hintStyleSize + basicStyle.textCenterWhenShowSwipeText + { needHint: false },
   };
-  (
-  if std.objectHas(extra, name) then
-    extra[name]
-  else
-    {}
-  );
+  [
+    { HStack: {
+      style: firstRowStyle.name,
+      subviews: [
+        letter(buttons.qButton) { weight: 18 },
+        letter(buttons.tButton) { weight: 23 },
+        letter(buttons.lButton) { weight: 18 },
+        letter(buttons.nButton) { weight: 23 },
+        letter(buttons.cButton) { weight: 18 },
+      ],
+    } },
+    { HStack: {
+      style: secondRowStyle.name,
+      subviews: [
+        letter(buttons.jButton) { weight: 16 },
+        letter(buttons.eButton) { weight: 20 },
+        letter(buttons.oButton) { weight: 28 },
+        letter(buttons.yButton) { weight: 20 },
+        letter(buttons.zButton) { weight: 16 },
+      ],
+    } },
+    { HStack: {
+      style: thirdRowStyle.name,
+      subviews: [
+        letter(buttons.xButton) { weight: 22 },
+        letter(buttons.wButton) { weight: 28 },
+        letter(buttons.aButton) { weight: 28 },
+        letter(buttons.sButton) { weight: 22 },
+      ],
+    } },
+    { HStack: {
+      style: fourthRowStyle.name,
+      subviews: [
+        { Cell: commonButtons.enterButton, style: 'color', extraParam: rowLayout.width({ percentage: 0.2 }) },
+        {
+          Cell: buttons.commaButton,
+          extraParam: rowLayout.width({ percentage: 0.12 }) + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
+        },
+        rowLayout.space(commonButtons.spaceButton, '$rimeSchemaName', isDark),
+        { Cell: buttons.alphabeticButton, style: 'system', extraParam: rowLayout.width({ percentage: 0.12 }) },
+        {
+          Cell: commonButtons.backspaceButton,
+          style: 'system',
+          extraParam: rowLayout.width({ percentage: 0.22 }),
+        },
+      ],
+    } },
+  ];
 
 local newKeyLayout(isDark=false, isPad=false, isPortrait=true) =
   {
@@ -140,53 +115,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true) =
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + keyboardLayout
-
-  // letter Buttons
-  + std.foldl(function(acc, button)
-      acc +
-      basicStyle.newAlphabeticButton(
-        button.name,
-        isDark,
-        getAlphabeticButtonSize(button.name) + button.params + basicStyle.hintStyleSize + basicStyle.textCenterWhenShowSwipeText,
-        needHint=false),
-      buttons.letterButtons,
-      {})
-
-  + basicStyle.newColorButton(
-    commonButtons.enterButton.name,
-    isDark,
-    { size: { width: { percentage: 0.2 } } }
-    + commonButtons.enterButton.params
-  )
-
-  + basicStyle.newAlphabeticButton(
-    buttons.commaButton.name,
-    isDark,
-    { size: { width: { percentage: 0.12 } } }
-    + buttons.commaButton.params + basicStyle.hintStyleSize,
-    swipeTextFollowSetting=false,
-  )
-  + basicStyle.newAlphabeticButton(
-    commonButtons.spaceButton.name,
-    isDark,
-    basicStyle.newSpaceButtonForegroundStyle(commonButtons.spaceButton.params, '$rimeSchemaName', isDark),
-    needHint=false,
-  )
-  + basicStyle.newSystemButton(
-    buttons.alphabeticButton.name,
-    isDark,
-    { size: { width: { percentage: 0.12 } } }
-    + buttons.alphabeticButton.params
-  )
-
-  + basicStyle.newSystemButton(
-    commonButtons.backspaceButton.name,
-    isDark,
-    { size: { width: { percentage: 0.22 } } }
-    + commonButtons.backspaceButton.params,
-  )
-;
+  + rowLayout.new(keyboardLayout(isDark), isDark);
 
 local backgroundInsets(isPad=false) = if !isPad then
 {
