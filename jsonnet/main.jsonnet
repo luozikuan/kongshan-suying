@@ -61,11 +61,11 @@ local config = {
 
 // std.toString 生成的内容紧凑，生成速度快，但不易阅读，适合发布时使用
 // std.manifestYamlDoc 生成的内容格式化良好，易于阅读，但生成速度慢，也更占用内存，适合在电脑上调试时使用
-// 如果想让 debug=true，需要在命令行中使用 --tla-code debug=true 参数传入
-function(debug=false)
+// 如果想让 debug=false，需要在命令行中使用 --tla-code debug=false 参数传入
+function(debug=true)
   local toString =
     if debug then
-      function(x) std.manifestYamlDoc(x, indent_array_in_object=false, quote_keys=false)
+      function(x) std.manifestYamlDoc(x, indent_array_in_object=true, quote_keys=false)
     else
       function(x) std.toString(x);
 {

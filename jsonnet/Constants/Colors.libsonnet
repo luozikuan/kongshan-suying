@@ -54,7 +54,7 @@ local standardButtonForegroundColor = labelColor.primary;
 
 local standardButtonHighlightedForegroundColor = standardButtonForegroundColor;
 
-// 标准按键备用色，用于显示上下划提示等
+// 标准按键备用色，用于显示上下滑提示等
 local alternativeForegroundColor = labelColor.secondary;
 local alternativeHighlightedForegroundColor = alternativeForegroundColor;
 

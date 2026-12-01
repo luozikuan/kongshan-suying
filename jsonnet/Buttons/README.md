@@ -281,7 +281,7 @@ commaButton: {
 ```
 解释：whenRimeOptionChanged 中的配置会覆盖默认的 action 和 swipeUp 配置，从而在中文模式下显示中文逗号和句号，而在 rime option ascii_mode 变为 true 时（英文模式下）会由 whenRimeOptionChanged 中指定的内容更改为显示英文逗号和句号。
 
-如果有需要，也可以在 whenRimeOptionChanged 中对 action / swipeUp.action / swipeDown.action 进行重新配置。比如，如果想让逗号键在中文模式上划输入句号，但在英文模式下直接输入句号，上划输入逗号，则可以这样写：
+如果有需要，也可以在 whenRimeOptionChanged 中对 action / swipeUp.action / swipeDown.action 进行重新配置。比如，如果想让逗号键在中文模式上滑输入句号，但在英文模式下直接输入句号，上滑输入逗号，则可以这样写：
 
 ```jsonnet
 commaButton: {
@@ -292,7 +292,7 @@ commaButton: {
     text: '，',
     center: { y: 0.52 },
 
-    # 中文模式上划输入句号
+    # 中文模式上滑输入句号
     swipeUp: {
       action: { character: '.' },
       text: '。',
@@ -308,7 +308,7 @@ commaButton: {
       action: { character: '.', },
       text: '.', center: { y: 0.48 },
 
-      # 英文模式上划输入逗号
+      # 英文模式上滑输入逗号
       swipeUp: {
         action: { character: ',', },
         text: ',',

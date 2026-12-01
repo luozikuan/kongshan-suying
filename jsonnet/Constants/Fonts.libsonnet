@@ -20,7 +20,7 @@
   systemButtonTextFontSize: 18,
   systemButtonImageFontSize: 20,
 
-  // 键盘上的辅助文字，例如上划和下划提示
+  // 键盘上的辅助文字，例如上滑和下滑提示
   alternativeTextFontSize: 10,
   alternativeImageFontSize: 9,
 
