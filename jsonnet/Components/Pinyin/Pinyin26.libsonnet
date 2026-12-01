@@ -103,13 +103,13 @@ local keyboardLayout(isDark, keyboardType) =
     } },
   ];
 
-local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=KeyboardType.Chinese) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=KeyboardType.Chinese, needSplit=false) =
   local keyboardHeightVar = commonButtons.keyboardHeight(isPad);
   {
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout(isDark, keyboardType), isDark);
+  + rowLayout.new(keyboardLayout(isDark, keyboardType), isDark, needSplit=needSplit);
 
 {
   // 枚举键盘类型
@@ -119,6 +119,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=Keyb
   // 只在非26键布局下额外生成一个26键布局，action 使用 character，把动作发给 Rime 处理
   // 和主键盘的区别在于"中英切换键"改为"返回"键
   new(isDark, isPad, isPortrait, keyboardType=KeyboardType.Chinese):
+    local needSplit = !isPortrait;
     local backgroundInsetsVar = commonButtons.backgroundInsets(isPad);
     local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
@@ -127,7 +128,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=Keyb
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPad, isPortrait, if keyboardType == KeyboardType.Chinese then 'pinyin' else 'alphabetic')
+    + toolbar.new(isDark, isPad, isPortrait, if keyboardType == KeyboardType.Chinese then 'pinyin' else 'alphabetic', needSplit=needSplit)
     + basicStyle.newKeyboardBackgroundStyle(isDark)
     + basicStyle.newAlphabeticButtonBackgroundStyle(isDark, extraParams)
     + basicStyle.newSystemButtonBackgroundStyle(isDark, extraParams)
@@ -136,7 +137,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=Keyb
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPad, isPortrait, keyboardType)
+    + newKeyLayout(isDark, isPad, isPortrait, keyboardType, needSplit=needSplit)
     // Notifications
     + basicStyle.rimeSchemaChangedNotification
 }

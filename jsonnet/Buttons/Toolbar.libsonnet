@@ -67,6 +67,14 @@ local settings = import '../Settings.libsonnet';
         text: '面板',
       },
     },
+    toolbarSplitButton: {
+      name: 'toolbarSplitButton',
+      params: {
+        action: { shortcut: '#toggleSplitState' },
+        systemImageName: { ios: 'arrow.left.and.right', android: 'swap_horiz' },
+        text: '分体',
+      },
+    },
     toolbarDismissButton: {
       name: 'toolbarDismissButton',
       params: {

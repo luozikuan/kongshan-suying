@@ -88,14 +88,14 @@ local keyboardLayout(isDark) =
     } },
   ];
 
-local newKeyLayout(isDark=false, isPad=false, isPortrait=true) =
+local newKeyLayout(isDark=false, isPad=false, isPortrait=true, needSplit=false) =
   {
     local keyboardHeightVar = commonButtons.keyboardHeight(isPad),
 
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout(isDark), isDark);
+  + rowLayout.new(keyboardLayout(isDark), isDark, needSplit=needSplit);
 
 local backgroundInsets(isPad=false) = if !isPad then
 {
@@ -110,6 +110,7 @@ else
 
 {
   new(isDark, isPad, isPortrait):
+    local needSplit = !isPortrait;
     local backgroundInsetsVar = backgroundInsets(isPad);
     local insets = if isPortrait then backgroundInsetsVar.portrait else backgroundInsetsVar.landscape;
 
@@ -118,7 +119,7 @@ else
     };
 
     preedit.new(isDark)
-    + toolbar.new(isDark, isPad, isPortrait, 'pinyin')
+    + toolbar.new(isDark, isPad, isPortrait, 'pinyin', needSplit=needSplit)
     + basicStyle.newKeyboardBackgroundStyle(isDark)
     + basicStyle.newAlphabeticButtonBackgroundStyle(isDark, extraParams)
     + basicStyle.newSystemButtonBackgroundStyle(isDark, extraParams)
@@ -127,7 +128,7 @@ else
     + basicStyle.newLongPressSymbolsBackgroundStyle(isDark, extraParams)
     + basicStyle.newLongPressSymbolsSelectedBackgroundStyle(isDark, extraParams)
     + basicStyle.newButtonAnimation()
-    + newKeyLayout(isDark, isPad, isPortrait)
+    + newKeyLayout(isDark, isPad, isPortrait, needSplit=needSplit)
     // Notifications
     + basicStyle.rimeSchemaChangedNotification
 }

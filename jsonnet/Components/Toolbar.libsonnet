@@ -111,12 +111,12 @@ local toolbarButtonNames = local buttons = keyboardParams.toolbarButton;
 local needSlideToolbar(slideButtons, slideButtonsMaxCount) =
   std.length(slideButtons) > slideButtonsMaxCount;
 
-local toolbarKeyboardLayout(slideButtons, slideButtonsMaxCount) = [
+local toolbarKeyboardLayout(slideButtons, slideButtonsMaxCount, needSplit) = [
   {
     HStack: {
       subviews: [
         { Cell: keyboardParams.toolbarButton.toolbarMenuButton.name, },
-      ] + (
+      ] + (if needSplit then [{ Cell: keyboardParams.toolbarButton.toolbarSplitButton.name }] else []) + (
         if needSlideToolbar(slideButtons, slideButtonsMaxCount) then
           [{ Cell: basicStyle.toolbarSlideButtonsName, }]
         else
@@ -130,9 +130,9 @@ local toolbarKeyboardLayout(slideButtons, slideButtonsMaxCount) = [
 ];
 
 
-local newSlideAreaButtons(slideButtons, slideButtonsMaxCount, isDark, keyboardName) =
+local newSlideAreaButtons(slideButtons, slideButtonsMaxCount, isDark, keyboardName, needSplit) =
   if needSlideToolbar(slideButtons, slideButtonsMaxCount) then
-    basicStyle.newToolbarSlideButtons(slideButtons, slideButtonsMaxCount, isDark)
+    basicStyle.newToolbarSlideButtons(slideButtons, slideButtonsMaxCount, isDark, fixedCount=if needSplit then 3 else 2)
   else
     std.foldl(
       function(acc, button) acc +
@@ -157,7 +157,8 @@ local newButtons(isDark=false) =
     keyboardParams.toolbarButton.toolbarDismissButton.params,
   );
 
-local newToolbar(isDark=false, isPad=false, isPortrait=false, keyboardName, params={}) =
+local newToolbar(isDark=false, isPad=false, isPortrait=false, keyboardName, params={}, needSplit=false) =
+  local splitButton = keyboardParams.toolbarButton.toolbarSplitButton;
   local slideButtons =
   [
     local btn = keyboardParams.toolbarButton[toolbarButtonNames[buttonCode - 1]];
@@ -172,7 +173,7 @@ local newToolbar(isDark=false, isPad=false, isPortrait=false, keyboardName, para
              insets: keyboardParams.toolbar.insets,
            }
            + utils.newBackgroundStyle(style=toolbarBackgroundStyleName),
-    toolbarLayout: toolbarKeyboardLayout(slideButtons, slideButtonsMaxCount),
+    toolbarLayout: toolbarKeyboardLayout(slideButtons, slideButtonsMaxCount, needSplit),
     horizontalCandidatesStyle:
       utils.extractProperties(keyboardParams.horizontalCandidateStyle + params, ['insets'])
       {
@@ -181,8 +182,9 @@ local newToolbar(isDark=false, isPad=false, isPortrait=false, keyboardName, para
     horizontalCandidatesLayout: horizontalCandidatesLayout,
     candidateContextMenu: settings.candidateContextMenu,
   }
+  + (if needSplit then basicStyle.newToolbarButton(splitButton.name, isDark, splitButton.params) else {})
   + newButtons(isDark)
-  + newSlideAreaButtons(slideButtons, slideButtonsMaxCount, isDark, keyboardName)
+  + newSlideAreaButtons(slideButtons, slideButtonsMaxCount, isDark, keyboardName, needSplit)
   + newHorizontalCandidatesCollectionView(isDark)
   + newExpandButton(isDark);
 

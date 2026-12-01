@@ -314,12 +314,12 @@ local newToolbarButtonForegroundStyle(isDark=false, params={}) =
     {};
 
 local toolbarSlideButtonsName = 'toolbarSlideButtons';
-local newToolbarSlideButtons(buttons, slideButtonsMaxCount, isDark=false) =
+local newToolbarSlideButtons(buttons, slideButtonsMaxCount, isDark=false, fixedCount=2) =
   assert std.length(buttons) > slideButtonsMaxCount : '滑动按钮数量必须大于 slideButtonsMaxCount';
   {
     [toolbarSlideButtonsName]: {
       type: 'horizontalSymbols',
-      size: { width: '%d/%d' % [slideButtonsMaxCount, slideButtonsMaxCount + 2] },
+      size: { width: '%d/%d' % [slideButtonsMaxCount, slideButtonsMaxCount + fixedCount] },
       maxColumns: slideButtonsMaxCount,
       contentRightToLeft: false,
       // backgroundStyle: 'toolbarcollectionCellBackgroundStyle',
