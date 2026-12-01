@@ -67,12 +67,48 @@ aButton: {
 },
 ```
 
+### swipeUp，swipeDown 上下划动配置
 
-### uppercased 大写配置、swipeUp，swipeDown 上下划动配置
-
-其中 `uppercased`, `swipeUp` 和 `swipeDown` 中可以配置新的 action，在指定情况下覆盖默认的按键行为，例如`swipeUp: { action: { character: '!' } },` 会将上划动作设置为`!`，并且将上划字符显示在合适的位置。
+其中 `swipeUp` 和 `swipeDown` 中可以配置新的 action 和前景，覆盖默认的按键配置，例如`swipeUp: { action: { character: '!' } },` 会将上划动作设置为`!`，并且将上划字符`!`显示在合适的位置。
 
 前景显示会通过 action 自动推导，对于无法推导的情况，可以手动添加 `text` 或 `systemImageName` 来指定显示内容，例如下划的 `#selectText` 无法推导，就指定了 `text: '全'`。
+
+
+### uppercased 大写配置
+
+`uppercased` 在 Shift 激活时覆盖常态配置，也适用于大写锁定和按住 Shift 时的组合键。`capsLocked` 仅在大写锁定时覆盖上一层。省略的字段沿用常态层配置。
+
+```jsonnet
+uppercased: {
+  action: { character: 'A' },
+  swipeUp: { action: { character: '?' } },
+},
+capsLocked: {
+  // 继续输入 A，沿用上滑的问号，清空下滑动作。
+  swipeDownAction: null,
+},
+```
+
+可在状态块内直接使用元书的动作和样式字段，例如 `swipeUpAction` 和 `foregroundStyle`。直接填写的字段优先于简写生成的同名字段。对动作或样式引用显式填写 `null` 可以清空继承值。
+
+
+### capsLocked 大写锁定状态配置
+`capsLocked` 可以叠加在 `uppercased` 大写配置之上指定动作或外观。下面的 Shift 键只替换锁定态图标，点击动作仍为 `shift`。
+
+```jsonnet
+shiftButton: {
+  name: 'shiftButton',
+  params: {
+    systemImageName: { ios: 'shift', android: 'shift'},
+    action: 'shift',
+
+    uppercased: { systemImageName: { ios: 'shift.fill', android: 'shift.fill'}, },
+
+    # 大写锁定状态下显示的图标
+    capsLocked: { systemImageName: { ios: 'capslock.fill', android: 'shift_lock.fill'}, },
+  },
+},
+```
 
 
 ### longPress 长按列表
@@ -99,23 +135,37 @@ pButton: {
 },
 ```
 
-### capsLocked 大写锁定状态配置
-还可以对 `capsLocked` 状态进行单独配置，其中可以指定 action、text 或 systemImageName 覆盖默认状态的值，以 shiftButton 为例：
+### longPressGrid 长按符号网格
+
+在按键的 `params.longPressGrid.rows` 中按行填写菜单项。每个可选格子写一个带 `action` 的对象，空位写 Jsonnet 的 `null`，也可以写字符串 `'~'`。各行长度可以不同。
+
+给现有 F 键添加方向网格时，将下面的 `longPressGrid` 块复制到它的 `params` 中，保留原有的大写和划动配置。点按仍输入 `f`，长按时四个箭头围绕键帽显示。
+
+坐标从 0 开始。`anchor` 将中心空格对齐 F 键，`selected` 指定打开网格时高亮上箭头。省略 `anchor` 时面板显示在按键上方；省略 `selected` 时初始没有高亮项。
 
 ```jsonnet
-shiftButton: {
-  name: 'shiftButton',
+fButton: {
+  name: 'fButton',
   params: {
-    systemImageName: { ios: 'shift', android: 'shift'},
-    action: 'shift',
-
-    uppercased: { systemImageName: { ios: 'shift.fill', android: 'shift.fill'}, },
-
-    # 大写锁定状态下显示的图标
-    capsLocked: { systemImageName: { ios: 'capslock.fill', android: 'shift_lock.fill'}, },
+    action: { character: 'f' },
+    longPressGrid: {
+      rows: [
+        [null, { action: { sendKeys: 'up' }, text: '↑' }, null],
+        [{ action: { sendKeys: 'left' }, text: '←' }, null, { action: { sendKeys: 'right' }, text: '→' }],
+        [null, { action: { sendKeys: 'down' }, text: '↓' }, null],
+      ],
+      anchor: { row: 1, col: 1 },
+      selected: { row: 0, col: 1 },
+    },
   },
 },
 ```
+
+示例中的箭头由菜单项的 `text` 指定，也可以用 `systemImageName` 或 `assetImageName` 显示图标。省略标签时，`character` 和 `symbol` 动作使用自身的字符作为文字。其他动作（如 `sendKeys`）只保留动作，格子仍可选中。
+
+网格支持 `size`（单格尺寸）、`spacing`、`insets`、`offset`、`moveStep`、`moveThreshold`、`backgroundStyle` 和 `selectedBackgroundStyle`。网格默认使用长按菜单的实色背景。设置 `anchor` 可以调整面板位置；显式设置 `backgroundStyle` 可以替换面板背景。
+
+同一个键可以同时配置 `longPressGrid` 和 `longPress`。元书优先使用有效的网格，单行菜单可供旧版客户端使用。[元书文档 · 长按符号网格](https://ihsiao.com/apps/hamster/v3/docs/guides/skins/hintsymbolsgrid/)
 
 ### OnAlphabetic 当切换到英文键盘时的配置
 注意此选项只能在两个场景使用：

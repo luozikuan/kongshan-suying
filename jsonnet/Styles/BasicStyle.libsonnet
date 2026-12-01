@@ -41,33 +41,28 @@ local getKeyboardActionText(params={}, key='action', isUppercase=false) =
   else
     {};
 
-// 按优先级生成样式
-// 此函数特别重要！错误地改动可能导致按键显示异常
-// 请勿随意改动此函数，除非你非常清楚自己在做什么
-local newStyleByPriority(isDark=false, params={}, highPriorityParams={}, systemImageParams={}, assetImageParams={}, textParams={}) =
-  local tryAddTextInHighPriorityParams = getKeyboardActionText(highPriorityParams);
-  if std.objectHas(highPriorityParams, 'systemImageName') && settings.preferIcon then
-    utils.newSystemImageStyle(systemImageParams + params + highPriorityParams, isDark)
-  else if std.objectHas(highPriorityParams, 'assetImageName') then
-    utils.newAssetImageStyle(assetImageParams + params + highPriorityParams, isDark)
-  else if std.objectHas(tryAddTextInHighPriorityParams, 'text') then
-    utils.newTextStyle(textParams + params + highPriorityParams + tryAddTextInHighPriorityParams, isDark)
-  else if std.objectHas(highPriorityParams, 'systemImageName') then
-    // 不喜欢 icon，但是按文本显示失败，再次尝试显示 icon
-    utils.newSystemImageStyle(systemImageParams + params + highPriorityParams, isDark)
+// 先确定哪一层提供显示内容，再把这一层的属性叠加到常态上。
+local foregroundKind(p) =
+  if 'systemImageName' in p && settings.preferIcon then 'systemImage'
+  else if 'assetImageName' in p then 'assetImage'
+  else if 'text' in getKeyboardActionText(p) then 'text'
+  else if 'systemImageName' in p then 'systemImage'
+  else null;
 
-  else if std.objectHas(params, 'systemImageName') && settings.preferIcon then
-    utils.newSystemImageStyle(systemImageParams + params, isDark)
-  else if std.objectHas(params, 'assetImageName') then
-    utils.newAssetImageStyle(assetImageParams + params, isDark)
-  else if std.objectHas(getKeyboardActionText(params), 'text') then
-    utils.newTextStyle(textParams + params + getKeyboardActionText(params), isDark)
-  else if std.objectHas(params, 'systemImageName') then
-    // 不喜欢 icon，但是按文本显示失败，再次尝试显示 icon
-    utils.newSystemImageStyle(systemImageParams + params, isDark)
-  else
-    assert false : 'newStyleByPriority 生成样式失败，params 和 highPriorityParams 中缺乏必要的字段，当前参数为 params=' + std.toString(params) + '，highPriorityParams=' + std.toString(highPriorityParams);
-    {};
+local foreground(defaults, isDark, params, override={}) =
+  local overrideKind = foregroundKind(override);
+  local source = if overrideKind != null then override else params;
+  local kind = if overrideKind != null then overrideKind else foregroundKind(params);
+  local appearance = params + (if overrideKind != null then override else {});
+  if kind == 'text' then utils.newTextStyle(defaults.text + appearance + getKeyboardActionText(source), isDark)
+  else if kind == 'systemImage' then utils.newSystemImageStyle(defaults.systemImage + appearance, isDark)
+  else if kind == 'assetImage' then utils.newAssetImageStyle(defaults.assetImage + appearance, isDark)
+  else error '按键缺少可显示的文字或图标：' + std.toString(params + override);
+
+local foregroundDefaults(normal, highlight, textSize, imageSize, styleAsset=false) =
+  local colors = { normalColor: normal, highlightColor: highlight };
+  local image = colors + { fontSize: imageSize };
+  { text: colors + { fontSize: textSize }, systemImage: image, assetImage: if styleAsset then image else {} };
 
 // 通用键盘背景样式
 local keyboardBackgroundStyleName = 'keyboardBackgroundStyle';
@@ -104,55 +99,33 @@ local newButtonAnimation() = {
 
 // 字母键按钮背景样式
 local alphabeticButtonBackgroundStyleName = 'alphabeticButtonBackgroundStyle';
+local keyBackground(name, normal, highlight, params, isDark) =
+  assert 'insets' in params : '必须提供 insets 参数';
+  { [name]: utils.newGeometryStyle({
+      normalColor: normal, highlightColor: highlight, cornerRadius: buttonCornerRadius,
+      normalLowerEdgeColor: colors.lowerEdgeOfButtonNormalColor,
+      highlightLowerEdgeColor: colors.lowerEdgeOfButtonHighlightColor,
+    } + params, isDark) };
+
 local newAlphabeticButtonBackgroundStyle(isDark=false, params={}) =
-  assert std.objectHas(params, 'insets') : '必须提供 insets 参数';
-{
-  [alphabeticButtonBackgroundStyleName]: utils.newGeometryStyle({
-    normalColor: colors.standardButtonBackgroundColor,
-    highlightColor: colors.standardButtonHighlightedBackgroundColor,
-    cornerRadius: buttonCornerRadius,
-    normalLowerEdgeColor: colors.lowerEdgeOfButtonNormalColor,
-    highlightLowerEdgeColor: colors.lowerEdgeOfButtonHighlightColor,
-  } + params, isDark),
-};
+  keyBackground(alphabeticButtonBackgroundStyleName, colors.standardButtonBackgroundColor,
+                colors.standardButtonHighlightedBackgroundColor, params, isDark);
 
 // 字母键按钮前景样式
 local newAlphabeticButtonForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.standardButtonForegroundColor,
-      highlightColor: colors.standardButtonHighlightedForegroundColor,
-      fontSize: fonts.standardButtonImageFontSize,
-    },
-    assetImageParams={
-      normalColor: colors.standardButtonForegroundColor,
-      highlightColor: colors.standardButtonHighlightedForegroundColor,
-      fontSize: fonts.standardButtonImageFontSize,
-    },
-    textParams={
-      normalColor: colors.standardButtonForegroundColor,
-      highlightColor: colors.standardButtonHighlightedForegroundColor,
-      fontSize: fonts.standardButtonTextFontSize,
-    },
-  );
+  foreground(foregroundDefaults(
+    colors.standardButtonForegroundColor, colors.standardButtonHighlightedForegroundColor,
+    fonts.standardButtonTextFontSize, fonts.standardButtonImageFontSize, styleAsset=true),
+    isDark, params, highPriorityParams);
 
-// 字母键按钮上下划提示前景样式
+// 字母键按钮上下滑提示前景样式
 local newAlphabeticButtonAlternativeForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.alternativeForegroundColor,
-      highlightColor: colors.alternativeHighlightedForegroundColor,
-      fontSize: fonts.alternativeImageFontSize,
-    },
-    assetImageParams={},
-    textParams={
-      normalColor: colors.alternativeForegroundColor,
-      highlightColor: colors.alternativeHighlightedForegroundColor,
-      fontSize: fonts.alternativeTextFontSize,
-    }
-  );
+  foreground(foregroundDefaults(
+    colors.alternativeForegroundColor, colors.alternativeHighlightedForegroundColor,
+    fonts.alternativeTextFontSize, fonts.alternativeImageFontSize),
+    isDark, params, highPriorityParams);
 
-// 生成上下划提示前景名称
+// 生成上下滑提示前景名称
 local generateSwipeForegroundStyleName(name, direction='Up', suffix='') =
   assert direction == 'Up' || direction == 'Down' : 'direction 必须是 Up 或 Down';
   name + suffix + 'Swipe' + direction + 'ForegroundStyle';
@@ -161,19 +134,10 @@ local generateSwipeForegroundStyleName(name, direction='Up', suffix='') =
 
 // 大写字母键按钮前景样式
 local newAlphabeticButtonUppercaseForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.standardButtonForegroundColor,
-      highlightColor: colors.standardButtonHighlightedForegroundColor,
-      fontSize: fonts.standardButtonImageFontSize,
-    },
-    assetImageParams={},
-    textParams={
-      normalColor: colors.standardButtonForegroundColor,
-      highlightColor: colors.standardButtonHighlightedForegroundColor,
-      fontSize: fonts.standardButtonUppercasedTextFontSize,
-    }
-  );
+  foreground(foregroundDefaults(
+    colors.standardButtonForegroundColor, colors.standardButtonHighlightedForegroundColor,
+    fonts.standardButtonUppercasedTextFontSize, fonts.standardButtonImageFontSize),
+    isDark, params, highPriorityParams);
 
 // 字母提示大小
 local hintStyleSize = {
@@ -198,18 +162,10 @@ local newAlphabeticHintBackgroundStyle(isDark=false, params={}) = {
 
 // 字母提示前景样式
 local newAlphabeticButtonHintStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.standardCalloutForegroundColor,
-      highlightColor: colors.standardCalloutHighlightedForegroundColor,
-      fontSize: fonts.hintImageFontSize,
-    },
-    assetImageParams={},
-    textParams={
-      normalColor: colors.standardCalloutForegroundColor,
-      highlightColor: colors.standardCalloutHighlightedForegroundColor,
-      fontSize: fonts.hintTextFontSize,
-    });
+  foreground(foregroundDefaults(
+    colors.standardCalloutForegroundColor, colors.standardCalloutHighlightedForegroundColor,
+    fonts.hintTextFontSize, fonts.hintImageFontSize),
+    isDark, params, highPriorityParams);
 
 // 长按背景样式
 local longPressSymbolsBackgroundStyleName = 'longPressSymbolsBackgroundStyle';
@@ -229,18 +185,8 @@ local newLongPressSymbolsBackgroundStyle(isDark=false, params={}) = {
 
 // 长按前景样式
 local newLongPressSymbolsForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, utils.excludeProperties(params, ['center', 'normalColor', 'highlightColor', 'fontSize']), highPriorityParams,
-    systemImageParams={
-      normalColor: colors.standardCalloutForegroundColor,
-      highlightColor: colors.standardCalloutHighlightedForegroundColor,
-      fontSize: fonts.hintImageFontSize,
-    },
-    assetImageParams={},
-    textParams={
-      normalColor: colors.standardCalloutForegroundColor,
-      highlightColor: colors.standardCalloutHighlightedForegroundColor,
-      fontSize: fonts.hintTextFontSize,
-    });
+  newAlphabeticButtonHintStyle(isDark,
+    utils.excludeProperties(params, ['center', 'normalColor', 'highlightColor', 'fontSize']), highPriorityParams);
 
 // 长按高亮背景样式
 local longPressSymbolsSelectedBackgroundStyleName = 'longPressSymbolsSelectedBackgroundStyle';
@@ -257,66 +203,28 @@ local newLongPressSymbolsSelectedBackgroundStyle(isDark=false, params={}) = {
 // 系统功能键按钮背景样式
 local systemButtonBackgroundStyleName = 'systemButtonBackgroundStyle';
 local newSystemButtonBackgroundStyle(isDark=false, params={}) =
-  assert std.objectHas(params, 'insets') : '必须提供 insets 参数';
-{
-  [systemButtonBackgroundStyleName]: utils.newGeometryStyle({
-    normalColor: colors.systemButtonBackgroundColor,
-    highlightColor: colors.systemButtonHighlightedBackgroundColor,
-    cornerRadius: buttonCornerRadius,
-    normalLowerEdgeColor: colors.lowerEdgeOfButtonNormalColor,
-    highlightLowerEdgeColor: colors.lowerEdgeOfButtonHighlightColor,
-  } + params, isDark),
-};
+  keyBackground(systemButtonBackgroundStyleName, colors.systemButtonBackgroundColor,
+                colors.systemButtonHighlightedBackgroundColor, params, isDark);
 
 // 系统键按钮前景样式
 local newSystemButtonForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.systemButtonForegroundColor,
-      highlightColor: colors.systemButtonHighlightedForegroundColor,
-      fontSize: fonts.systemButtonImageFontSize,
-    },
-    assetImageParams={
-      normalColor: colors.systemButtonForegroundColor,
-      highlightColor: colors.systemButtonHighlightedForegroundColor,
-      fontSize: fonts.systemButtonImageFontSize,
-    },
-    textParams={
-      normalColor: colors.systemButtonForegroundColor,
-      highlightColor: colors.systemButtonHighlightedForegroundColor,
-      fontSize: fonts.systemButtonTextFontSize,
-    }
-  );
+  foreground(foregroundDefaults(
+    colors.systemButtonForegroundColor, colors.systemButtonHighlightedForegroundColor,
+    fonts.systemButtonTextFontSize, fonts.systemButtonImageFontSize, styleAsset=true),
+    isDark, params, highPriorityParams);
 
 // 彩色功能键按钮背景样式
 local colorButtonBackgroundStyleName = 'colorButtonBackgroundStyle';
 local newColorButtonBackgroundStyle(isDark=false, params={}) =
-  assert std.objectHas(params, 'insets') : '必须提供 insets 参数';
-{
-  [colorButtonBackgroundStyleName]: utils.newGeometryStyle({
-    normalColor: colors.colorButtonBackgroundColor,
-    highlightColor: colors.colorButtonHighlightedBackgroundColor,
-    cornerRadius: buttonCornerRadius,
-    normalLowerEdgeColor: colors.lowerEdgeOfButtonNormalColor,
-    highlightLowerEdgeColor: colors.lowerEdgeOfButtonHighlightColor,
-  } + params, isDark),
-};
+  keyBackground(colorButtonBackgroundStyleName, colors.colorButtonBackgroundColor,
+                colors.colorButtonHighlightedBackgroundColor, params, isDark);
 
 local colorButtonForegroundStyleName = 'colorButtonForegroundStyle';
 local newColorButtonForegroundStyle(isDark=false, params={}, highPriorityParams={}) =
-  newStyleByPriority(isDark, params, highPriorityParams,
-    systemImageParams={
-      normalColor: colors.colorButtonForegroundColor,
-      highlightColor: colors.colorButtonHighlightedForegroundColor,
-      fontSize: fonts.systemButtonImageFontSize,
-    },
-    assetImageParams={},
-    textParams={
-      normalColor: colors.colorButtonForegroundColor,
-      highlightColor: colors.colorButtonHighlightedForegroundColor,
-      fontSize: fonts.systemButtonTextFontSize,
-    }
-  );
+  foreground(foregroundDefaults(
+    colors.colorButtonForegroundColor, colors.colorButtonHighlightedForegroundColor,
+    fonts.systemButtonTextFontSize, fonts.systemButtonImageFontSize),
+    isDark, params, highPriorityParams);
 
 local newFloatingKeyboardButton(name, isDark=false, params={}) =
   {
@@ -456,719 +364,295 @@ local replaceGivenPairs(arr, oldToNewPairs) =
   if std.length(std.objectFields(oldToNewPairs)) == 0 then
     arr
   else
-    [std.get(oldToNewPairs, item, item) for item in arr];
+    [if std.isString(item) then std.get(oldToNewPairs, item, item) else item for item in arr];
 
-local newButton(name, type='alphabetic', isDark=false, params={}) =
-{
-  assert type == 'alphabetic' || type == 'system' || type == 'color' : 'type 可选值： alphabetic, system, color',
-  local root = self,
-  name: name,
-  type: type, // type 可选值： alphabetic, system, color
-  isDark: isDark,
-  params: params,
-
-  showSwipeUpText: true,
-  showSwipeDownText: true,
-
-  [name]: {}, // 保存按钮相关信息
-  reference: {},   // 按钮内的相关引用定义
-  globalNames: [], // 引用全局名称列表
-
-  AddBackgroundStyle():
-    local hasBackgroundName = std.objectHas(root.params, 'backgroundStyleName');
-    local hasBackgroundStyle = std.objectHas(root.params, 'backgroundStyle');
-  root {
-    [root.name]+:
-      if hasBackgroundName then
-        assert std.type(root.params.backgroundStyleName) == 'string' : 'backgroundStyleName 必须是字符串，当前为' + root.params.backgroundStyleName;
-        { backgroundStyle: root.params.backgroundStyleName }
-      else
-        { backgroundStyle: root.type + 'ButtonBackgroundStyle' },
-    reference+:
-      if hasBackgroundStyle then
-        assert std.type(root.params.backgroundStyle) == 'object' : 'backgroundStyle 必须是一个对象，当前为' + root.params.backgroundStyle;
-        root.params.backgroundStyle
-      else {}
-  },
-
-  AddForegroundStyle(newButtonForegroundStyle):
-    local hasForegroundName = std.objectHas(root.params, 'foregroundStyleName');
-    local hasForegroundStyle = std.objectHas(root.params, 'foregroundStyle');
-    assert hasForegroundName == hasForegroundStyle : 'foregroundStyleName 和 foregroundStyle 必须同时存在或同时不存在';
-    local foregroundName = if hasForegroundName then root.params.foregroundStyleName else [];
-    local foregroundStyle = if hasForegroundStyle then root.params.foregroundStyle else {};
-  root {
-    [root.name]+:
-      if hasForegroundName then
-        assert std.type(foregroundName) == 'array' : 'foregroundStyleName 必须是数组，当前为' + foregroundName;
-        { foregroundStyle: foregroundName }
-      else
-        { foregroundStyle: [root.name + 'ForegroundStyle'], },
-    reference+:
-      (if !hasForegroundName || std.member(foregroundName, root.name + 'ForegroundStyle') then
-      {
-        [root.name + 'ForegroundStyle']: newButtonForegroundStyle(root.isDark, root.params),
-      }
-      else {}) + foregroundStyle,
+local hintReferences(prefix, p, baseHint, isDark, showUp, showDown) =
+  local hint = prefix + 'HintStyle';
+  local main = prefix + 'HintForegroundStyle';
+  local up = if 'swipeUp' in p then prefix + 'HintSwipeUpForegroundStyle';
+  local down = if 'swipeDown' in p then prefix + 'HintSwipeDownForegroundStyle';
+  local label(item) = newAlphabeticButtonHintStyle(isDark, utils.excludeProperties(item, ['center']));
+  {
+    [hint]: baseHint + {
+      backgroundStyle: alphabeticHintBackgroundStyleName,
+      foregroundStyle: main,
+      [if showUp && up != null then 'swipeUpForegroundStyle']: up,
+      [if showDown && down != null then 'swipeDownForegroundStyle']: down,
     },
+    [main]: label(p),
+    [up]: label(p.swipeUp),
+    [down]: label(p.swipeDown),
+  };
 
-  // 内部调用函数，外面不要调用
-  local _CreateHintStyleReference(hintStyleName, param) =
-    local hintForegroundStyleName = hintStyleName[:-5] + 'Foreground' + hintStyleName[-5:];
-    local swipeUpHintForegroundStyleName = if std.objectHas(param, 'swipeUp') then hintStyleName[:-5] + 'SwipeUpForeground' + hintStyleName[-5:] else null;
-    local swipeDownHintForegroundStyleName = if std.objectHas(param, 'swipeDown') then hintStyleName[:-5] + 'SwipeDownForeground' + hintStyleName[-5:] else null;
-    {
-      [hintStyleName]: (
-            if std.objectHas(root.params, 'hintStyle') then
-              root.params.hintStyle
-            else
-              {}
-          )
-          + utils.newBackgroundStyle(style=alphabeticHintBackgroundStyleName)
-          + utils.newForegroundStyle(style=hintForegroundStyleName)
-          + (
-            if std.objectHas(param, 'swipeUp') && root.showSwipeUpText then
-              utils.newForegroundStyle(styleName='swipeUpForegroundStyle', style=swipeUpHintForegroundStyleName)
-            else {}
-          )
-          + (
-            if std.objectHas(param, 'swipeDown') && root.showSwipeDownText then
-              utils.newForegroundStyle(styleName='swipeDownForegroundStyle', style=swipeDownHintForegroundStyleName)
-            else {}
-          ),
-      [hintForegroundStyleName]: newAlphabeticButtonHintStyle(root.isDark, utils.excludeProperties(param, ['center'])),
-      [swipeUpHintForegroundStyleName]: newAlphabeticButtonHintStyle(root.isDark, utils.excludeProperties(param.swipeUp, ['center'])),
-      [swipeDownHintForegroundStyleName]: newAlphabeticButtonHintStyle(root.isDark, utils.excludeProperties(param.swipeDown, ['center'])),
-    },
-
-  AddHintStyle(needHint):
-    assert type == 'alphabetic' : '只有字母键才支持提示样式';
-    if !needHint then
-      root
-    else
-    root {
-      [root.name]+: {
-        hintStyle: root.name + 'HintStyle',
-      },
-      reference+: _CreateHintStyleReference(root.name + 'HintStyle', root.params),
-    },
-
-  AddPropertiesInParams(): root {
-    [root.name]+: utils.extractProperties(
-      root.params,
-      [
-        'size',
-        'bounds',
-        'action',
-        'repeatAction',
-        'notification',
-      ]
-    ),
-  },
-
-  AddSwipeUp(showSwipeText):
-    local hasSwipeUpParams = std.objectHas(root.params, 'swipeUp');
-    if !hasSwipeUpParams then
-      root {
-        showSwipeUpText: showSwipeText,
-      }
-    else
-      local swipeUpParams = if hasSwipeUpParams then root.params.swipeUp else {};
-      root {
-        showSwipeUpText: showSwipeText,
-        [root.name]+: {
-            [if std.objectHas(swipeUpParams, 'action') then 'swipeUpAction']: swipeUpParams.action,
-            [if showSwipeText then 'foregroundStyle']+: [generateSwipeForegroundStyleName(root.name, 'Up')],
-          },
-        reference+: {
-            [if showSwipeText then generateSwipeForegroundStyleName(root.name, 'Up')]:
-              newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeUpTextCenter } + swipeUpParams),
-          },
-      },
-
-  AddSwipeDown(showSwipeText):
-    local hasSwipeDownParams = std.objectHas(root.params, 'swipeDown');
-    if !hasSwipeDownParams then
-      root {
-        showSwipeDownText: showSwipeText,
-      }
-    else
-      local swipeDownParams = if hasSwipeDownParams then root.params.swipeDown else {};
-      root {
-        showSwipeDownText: showSwipeText,
-        [root.name]+: {
-            [if std.objectHas(swipeDownParams, 'action') then 'swipeDownAction']: swipeDownParams.action,
-            [if showSwipeText then 'foregroundStyle']+: [generateSwipeForegroundStyleName(root.name, 'Down')],
-          },
-        reference+: {
-            [if showSwipeText then generateSwipeForegroundStyleName(root.name, 'Down')]:
-              newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeDownTextCenter } + swipeDownParams),
-          },
-      },
-
-  AddUppercasedState(newButtonUppercasedForegroundStyle):
-    local hasUppercasedParams = std.objectHas(root.params, 'uppercased');
-    if !hasUppercasedParams then
-      root
-    else
-      local uppercasedParams = if hasUppercasedParams then root.params.uppercased else {};
-      root {
-        [root.name]+:
-        local oldForegroundStyle = root[root.name].foregroundStyle;
-        local uppercasedForeground = replaceGivenPairs(
-          oldForegroundStyle,
-          {
-            [root.name + 'ForegroundStyle']: root.name + 'UppercasedForegroundStyle',
-          });
-        {
-          [if std.objectHas(uppercasedParams, 'action') then 'uppercasedStateAction']: uppercasedParams.action,
-        } + utils.newForegroundStyle('uppercasedStateForegroundStyle', uppercasedForeground),
-        reference+: {
-          [root.name + 'UppercasedForegroundStyle']: newButtonUppercasedForegroundStyle(root.isDark, root.params, uppercasedParams),
-        },
-      },
-
-  AddCapsLockedState(newButtonCapsLockedForegroundStyle):
-    local hasCapsLockedParams = std.objectHas(root.params, 'capsLocked');
-    if !hasCapsLockedParams then
-      root
-    else
-      local capsLockedParams = if hasCapsLockedParams then root.params.capsLocked else {};
-      root {
-        [root.name]+: {
-          capsLockedStateForegroundStyle: root.name + 'CapsLockedForegroundStyle',
-        },
-        reference+: {
-          [root.name + 'CapsLockedForegroundStyle']: newButtonCapsLockedForegroundStyle(root.isDark, root.params, capsLockedParams),
-        },
-      },
-
-  AddLongPress():
-    local hasLongPressParams = std.objectHas(root.params, 'longPress');
-    if !hasLongPressParams then
-      root
-    else
-      local longPressParams = if hasLongPressParams then root.params.longPress else [];
-      assert std.type(longPressParams) == 'array' : 'longPress 必须是数组类型';
-      root {
-        [root.name]+: {
-          hintSymbolsStyle: root.name + 'LongPressSymbolsStyle',
-        },
-        reference+: {
-          [root.name + 'LongPressSymbolsStyle']:
-            local findSelectedIndex =
-              local findIndex(arr, idx) =
-              if idx >= std.length(arr) then
-                std.floor(std.length(arr) / 2) // 默认选中间那一项
-              else if std.objectHas(arr[idx], 'selected') && arr[idx].selected == true then
-                idx
-              else
-                findIndex(arr, idx + 1);
-            findIndex(longPressParams, 0);
-           {
-            size: { width: self.height, height: toolbarParams.toolbar.height },
-            insets: {
-              left: 3,
-              right: 3,
-              top: 3,
-              bottom: 3,
-            },
-            symbolStyles: [
-              root.name + 'LongPressSymbol'+i+'Style' for i in std.range(0, std.length(longPressParams) - 1)
-            ],
-            selectedIndex: findSelectedIndex,
-           }
-          + utils.newBackgroundStyle(style=longPressSymbolsBackgroundStyleName)
-          + utils.newBackgroundStyle('selectedBackgroundStyle', style=longPressSymbolsSelectedBackgroundStyleName)
-        } + {
-          [root.name + 'LongPressSymbol'+i+'Style']: {
-            action: longPressParams[i].action,
-          }
-          + utils.newForegroundStyle(style=root.name + 'LongPressSymbol'+i+'ForegroundStyle'),
-            for i in std.range(0, std.length(longPressParams) - 1)
-        } + {
-          [root.name + 'LongPressSymbol'+i+'ForegroundStyle']:
-            newLongPressSymbolsForegroundStyle(root.isDark, root.params, longPressParams[i]),
-            for i in std.range(0, std.length(longPressParams) - 1)
-        },
-      },
-
-  AddLongPressGrid():
-    local hasLongPressParams = std.objectHas(root.params, 'longPressGrid');
-    if !hasLongPressParams then
-      root
-    else
-      local longPressParams = if hasLongPressParams then root.params.longPressGrid else [];
-      assert std.type(longPressParams) == 'array' : 'longPress 必须是数组类型';
-      local longPressRows =
-        if std.length(longPressParams) == 0 then
-          []
-        else if std.type(longPressParams[0]) == 'array' then
-          longPressParams
-        else
-          [longPressParams];
-      local longPressStyleName(row, col) =
-        if longPressRows[row][col] != '~' then
-          root.name + 'LongPressSymbol' + row + '_' + col + 'Style'
-        else
-          null;
-      local longPressForegroundStyleName(row, col) =
-        if longPressRows[row][col] != '~' then
-          root.name + 'LongPressSymbol' + row + '_' + col + 'ForegroundStyle'
-        else
-          null;
-      root {
-        [root.name]+: {
-          hintSymbolsGridStyle: root.name + 'LongPressSymbolsGridStyle',
-        },
-        reference+: {
-          [root.name + 'LongPressSymbolsGridStyle']:
-            local findDictItemInList(rows, key) =
-              local findInRow(row, col) =
-                if row >= std.length(rows) then
-                  null
-                else if col >= std.length(rows[row]) then
-                  findInRow(row + 1, 0)
-                else if std.get(rows[row][col], key, false) then
-                  { row: row, col: col }
-                else
-                  findInRow(row, col + 1);
-              findInRow(0, 0);
-            local anchor = findDictItemInList(longPressRows, 'anchor');
-            local selected = findDictItemInList(longPressRows, 'selected');
-           {
-            // size: { width: self.height, height: toolbarParams.toolbar.height },
-            spacing: { horizontal: 4, vertical: 4 },
-            insets: {
-              left: 3,
-              right: 3,
-              top: 3,
-              bottom: 3,
-            },
-            # offset: { x: 0, y: -10 },
-            symbolRows: [
-              [if longPressRows[row][col] == '~' then '~' else longPressStyleName(row, col) for col in std.range(0, std.length(longPressRows[row]) - 1)]
-              for row in std.range(0, std.length(longPressRows) - 1)
-            ],
-            [if anchor != null then 'anchor']: anchor,
-            [if selected != null then 'selected']: selected,
-           }
-          + utils.newBackgroundStyle(style=longPressSymbolsBackgroundStyleName)
-          + utils.newBackgroundStyle('selectedBackgroundStyle', style=longPressSymbolsSelectedBackgroundStyleName)
-        } + {
-          [longPressStyleName(row, col)]: {
-            action: longPressRows[row][col].action,
-          }
-          + utils.newForegroundStyle(style=longPressForegroundStyleName(row, col)),
-          for row in std.range(0, std.length(longPressRows) - 1)
-          for col in std.range(0, std.length(longPressRows[row]) - 1)
-        } + {
-          [longPressForegroundStyleName(row, col)]:
-            newLongPressSymbolsForegroundStyle(root.isDark, root.params, longPressRows[row][col]),
-          for row in std.range(0, std.length(longPressRows) - 1)
-          for col in std.range(0, std.length(longPressRows[row]) - 1)
-        },
-      },
-
-  AddAnimation(): root {
-    [root.name]+: utils.newAnimation(animation=[buttonAnimationName]),
-    globalNames+: [buttonAnimationName],
-  },
-
-  local _BackgroundStyleName(param) =
-    if std.objectHas(param, 'backgroundStyle') then
-      param.backgroundStyle
-    else if std.objectHas(root[root.name], 'backgroundStyle') then
-      root[root.name].backgroundStyle
-    else
-      null,
-
-  // ====== 通知相关的通用辅助函数 ======
-
-  // 从事件参数中提取 swipeUpAction 和 swipeDownAction
-  local _buildSwipeActions(eventParams) = std.prune({
-    [if std.objectHas(eventParams, 'swipeUp') && std.objectHas(eventParams.swipeUp, 'action') then 'swipeUpAction']: eventParams.swipeUp.action,
-    [if std.objectHas(eventParams, 'swipeDown') && std.objectHas(eventParams.swipeDown, 'action') then 'swipeDownAction']: eventParams.swipeDown.action,
-  }),
-
-  // 构建前景样式名列表（主前景 + 上下划前景）
-  local _buildForegroundStyleList(baseForegroundName, suffix, eventParams) =
-    [baseForegroundName + suffix + 'ForegroundStyle']
-    + (
-      if std.objectHas(eventParams, 'swipeUp') && root.showSwipeUpText then
-        [generateSwipeForegroundStyleName(baseForegroundName, 'Up', suffix)]
-      else []
-    ) + (
-      if std.objectHas(eventParams, 'swipeDown') && root.showSwipeDownText then
-        [generateSwipeForegroundStyleName(baseForegroundName, 'Down', suffix)]
-      else []
-    ),
-
-  // 构建前景样式名替换映射（用于 replaceGivenPairs）
-  local _buildForegroundReplacementMap(suffix, eventParams) = {
-    [root.name + 'ForegroundStyle']: root.name + suffix + 'ForegroundStyle',
-    [if std.objectHas(eventParams, 'swipeUp') && root.showSwipeUpText then generateSwipeForegroundStyleName(root.name, 'Up')]: generateSwipeForegroundStyleName(root.name, 'Up', suffix),
-    [if std.objectHas(eventParams, 'swipeDown') && root.showSwipeDownText then generateSwipeForegroundStyleName(root.name, 'Down')]: generateSwipeForegroundStyleName(root.name, 'Down', suffix),
-  },
-
-  // 构建通知对象体（所有事件类型共用的核心结构）
-  // notificationTypeFields: 事件类型特有的字段，如 {notificationType: 'preeditChanged'}
-  // eventParams: 事件参数
-  // foregroundStyleList: 前景样式名列表
-  // extraExtractKeys: 额外需要从 eventParams 中提取的属性名列表
-  // needUpdateHintStyle: 是否需要更新 hintStyle
-  // hintStyleName: hintStyle 名称（仅 needUpdateHintStyle 为 true 时使用）
-  local _buildNotificationBody(notificationTypeFields, eventParams, foregroundStyleList, extraExtractKeys=[], needUpdateHintStyle=false, hintStyleName='') =
-    std.prune(notificationTypeFields + {
-      backgroundStyle: _BackgroundStyleName(eventParams),
-      foregroundStyle: foregroundStyleList,
-    })
-    + _buildSwipeActions(eventParams)
-    + utils.extractProperties(eventParams, ['action'] + extraExtractKeys)
-    + utils.extractProperties(root.params, ['bounds'])
-    + (
-      if needUpdateHintStyle then
-        { hintStyle: hintStyleName }
-      else {}
-    ),
-
-  // 构建通知伴随的样式引用（主前景样式 + 上下划前景样式 + 提示样式）
-  // suffix: 样式名后缀
-  // eventParams: 事件参数
-  // newForegroundStyle: 前景样式构造函数 (isDark, params, highPriorityParams) => style
-  // needUpdateHintStyle: 是否需要生成 hintStyle 引用
-  local _buildNotificationCompanionStyles(suffix, eventParams, newForegroundStyle, needUpdateHintStyle=false) =
-    {
-      [root.name + suffix + 'ForegroundStyle']: newForegroundStyle(root.isDark, root.params, eventParams),
-    }
-    + {
-      [if std.objectHas(eventParams, 'swipeUp') && root.showSwipeUpText then generateSwipeForegroundStyleName(root.name, 'Up', suffix)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeUpTextCenter }, eventParams.swipeUp),
-      [if std.objectHas(eventParams, 'swipeDown') && root.showSwipeDownText then generateSwipeForegroundStyleName(root.name, 'Down', suffix)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeDownTextCenter }, eventParams.swipeDown),
-    }
-    + (
-      if needUpdateHintStyle then
-        _CreateHintStyleReference(root.name + suffix + 'HintStyle', root.params + eventParams)
-      else {}
-    ),
-
-  // ====== 事件处理方法 ======
-
-  AddPreeditChangeEvent(newForegroundStyle):
-    local isPreeditModeAware = std.objectHas(root.params, 'whenPreeditChanged');
-    if !isPreeditModeAware then
-      root
-    else
-      local suffix = 'PreeditChanged';
-      local eventParams = root.params.whenPreeditChanged;
-      local needUpdateHintStyle = std.objectHas(root[root.name], 'hintStyle');
-      local foregroundList = _buildForegroundStyleList(root.name, suffix, eventParams);
-      root {
-      [root.name]+: {
-        notification+: [
-          root.name + suffix + 'Notification',
-        ],
-      },
-      reference+: {
-        [root.name + suffix + 'Notification']:
-          _buildNotificationBody(
-            { notificationType: 'preeditChanged' },
-            eventParams,
-            foregroundList,
-            needUpdateHintStyle=needUpdateHintStyle,
-            hintStyleName=root.name + suffix + 'HintStyle',
-          ),
-      }
-      + _buildNotificationCompanionStyles(suffix, eventParams, newForegroundStyle, needUpdateHintStyle),
-    },
-
-  AddKeyboardActionEvent(newForegroundStyle):
-    local isKeyboardActionAware = std.objectHas(root.params, 'whenKeyboardAction');
-    if !isKeyboardActionAware then
-      root
-    else
-      local keyboardActionParams = root.params.whenKeyboardAction;
-      assert std.type(keyboardActionParams) == 'array' : 'whenKeyboardAction 必须是数组类型';
-      local needUpdateHintStyle = std.objectHas(root[root.name], 'hintStyle');
-      local oldForegroundStyle = if std.type(root[root.name].foregroundStyle[0]) == 'string' then root[root.name].foregroundStyle else root[root.name].foregroundStyle[0].styleName;
-      root {
-      [root.name]+: {
-        notification+: [
-          root.name + 'KeyboardAction'+i+'Notification' for i in std.range(0, std.length(keyboardActionParams) - 1)
-        ]
-      },
-      reference+: {
-        [root.name + 'KeyboardAction'+i+'Notification']:
-          _buildNotificationBody(
-            { notificationType: 'keyboardAction' },
-            keyboardActionParams[i],
-            replaceGivenPairs(oldForegroundStyle, _buildForegroundReplacementMap('KeyboardAction'+i, keyboardActionParams[i])),
-            extraExtractKeys=['lockedNotificationMatchState', 'notificationKeyboardAction'],
-            needUpdateHintStyle=needUpdateHintStyle,
-            hintStyleName=root.name + 'KeyboardAction'+i+'HintStyle',
-          )
-        for i in std.range(0, std.length(keyboardActionParams) - 1)
-      }
-      + std.foldl(
-        function(acc, i)
-          local suffix = 'KeyboardAction'+i;
-          acc + _buildNotificationCompanionStyles(suffix, keyboardActionParams[i], newForegroundStyle, needUpdateHintStyle),
-        std.range(0, std.length(keyboardActionParams) - 1),
-        {}
-      ),
-    },
-
-  // rime option 变化时生成 notification 及 foreground style
-  local _rimeOptionChangedForegroundStyleName(name, rimeOptionName, value) =
-    name + rimeOptionName + (if value then 'On' else 'Off') + 'ForegroundStyle',
-
-  local _rimeOptionChangedNotificationName(name, rimeOptionName, value) =
-    name + rimeOptionName + (if value then 'On' else 'Off') + 'Notification',
-
-  AddRimeOptionChangeEvent():
-    local hasRimeOptionParams = std.objectHas(root.params, 'whenRimeOptionChanged');
-    if !hasRimeOptionParams then
-      root
-    else
-      local rimeOptionParams = root.params.whenRimeOptionChanged;
-      assert std.objectHas(rimeOptionParams, 'optionName') : '必须提供 optionName 参数';
-      assert std.objectHas(rimeOptionParams, 'optionValue') : '必须提供 optionValue 参数';
-      local rimeOptionName = rimeOptionParams.optionName;
-      local rimeOptionValue = rimeOptionParams.optionValue;
-      local rimeOptionStr = rimeOptionName + (if rimeOptionValue then 'On' else 'Off');
-      assert std.type(rimeOptionValue) == 'boolean' : 'optionValue 参数必须是布尔值，当前类型为 ' + std.type(rimeOptionValue);
-      local oldForegroundStyle = root[root.name].foregroundStyle;
-      local rimeOptionChangedForeground = replaceGivenPairs(
-        oldForegroundStyle,
-        _buildForegroundReplacementMap(rimeOptionStr, rimeOptionParams) + {
-          // 覆盖默认的 ForegroundStyle 名称为 rime option 专用名称
-          [root.name + 'ForegroundStyle']: _rimeOptionChangedForegroundStyleName(root.name, rimeOptionName, rimeOptionValue),
-        }
-      );
-      local needUpdateHintStyle = std.objectHas(root[root.name], 'hintStyle');
-      root {
-        [root.name]+: {
-          foregroundStyle: [
-            {
-              styleName: oldForegroundStyle,
-              conditionKey: 'rime$' + rimeOptionName,
-              conditionValue: !rimeOptionValue,
-            },
-            {
-              styleName: rimeOptionChangedForeground,
-              conditionKey: 'rime$' + rimeOptionName,
-              conditionValue: rimeOptionValue,
-            },
-          ],
-
-          notification: [
-            _rimeOptionChangedNotificationName(root.name, rimeOptionName, rimeOptionValue),
-          ],
-        },
-        reference+: {
-          [_rimeOptionChangedNotificationName(root.name, rimeOptionName, rimeOptionValue)]:
-            _buildNotificationBody(
-              {
-                notificationType: 'rime',
-                rimeNotificationType: 'optionChanged',
-                rimeOptionName: rimeOptionName,
-                rimeOptionValue: rimeOptionValue,
-              },
-              rimeOptionParams,
-              rimeOptionChangedForeground,
-              needUpdateHintStyle=needUpdateHintStyle,
-              hintStyleName=root.name + rimeOptionStr + 'HintStyle',
-            )
-            + utils.extractProperties(root[root.name], ['capsLockedStateForegroundStyle', 'uppercasedStateForegroundStyle']),
-        }
-        + {
-          [_rimeOptionChangedForegroundStyleName(root.name, rimeOptionName, rimeOptionValue)]: newAlphabeticButtonForegroundStyle(root.isDark, root.params, rimeOptionParams),
-        }
-        + {
-          [if std.objectHas(rimeOptionParams, 'swipeUp') && root.showSwipeUpText then generateSwipeForegroundStyleName(root.name, 'Up', rimeOptionStr)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeUpTextCenter }, rimeOptionParams.swipeUp),
-          [if std.objectHas(rimeOptionParams, 'swipeDown') && root.showSwipeDownText then generateSwipeForegroundStyleName(root.name, 'Down', rimeOptionStr)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeDownTextCenter }, rimeOptionParams.swipeDown),
-        } + (
-          if needUpdateHintStyle then
-            _CreateHintStyleReference(root.name + rimeOptionStr + 'HintStyle', root.params + rimeOptionParams)
-          else {}
-        ),
-      },
-
-  // schema 变化时生成 notification 及 foreground style
-  local _rimeSchemaTagetName(schemaChangeParams) =
-    if std.objectHas(schemaChangeParams, 'rimeSchemaID') then
-      schemaChangeParams.rimeSchemaID
-    else
-      schemaChangeParams.rimeSchemaName,
-
-  local _rimeSchemaChangedForegroundStyleName(name, schemaTargetName) =
-    name + schemaTargetName + 'ForegroundStyle',
-
-  local _rimeSchemaChangedNotificationName(name, schemaTargetName) =
-    name + schemaTargetName + 'Notification',
-
-  AddSchemaChangeEvent():
-    local hasSchemaChangeParams = std.objectHas(root.params, 'whenRimeSchemaChanged');
-    if !hasSchemaChangeParams then
-      root
-    else
-      local schemaChangeParams = root.params.whenRimeSchemaChanged;
-      assert std.objectHas(schemaChangeParams, 'rimeSchemaID') || std.objectHas(schemaChangeParams, 'rimeSchemaName') : '必须提供 rimeSchemaID 或 rimeSchemaName 参数，当前 whenRimeSchemaChanged 为 ' + std.toString(schemaChangeParams);
-      local schemaTargetName = _rimeSchemaTagetName(schemaChangeParams);
-      local schemaChangeName = 'RimeSchemaChangedTo' + schemaTargetName;
-      local oldForegroundStyle = root[root.name].foregroundStyle;
-      local schemaChangedForeground = replaceGivenPairs(
-        oldForegroundStyle,
-        _buildForegroundReplacementMap(schemaChangeName, schemaChangeParams) + {
-          // 覆盖默认的 ForegroundStyle 名称为 schema change 专用名称
-          [root.name + 'ForegroundStyle']: _rimeSchemaChangedForegroundStyleName(root.name, schemaChangeName),
-        }
-      );
-      local needUpdateHintStyle = std.objectHas(root[root.name], 'hintStyle');
-      root {
-        [root.name]+: {
-          notification+: [
-            _rimeSchemaChangedNotificationName(root.name, schemaChangeName),
-          ],
-        },
-        reference+: {
-          [_rimeSchemaChangedNotificationName(root.name, schemaChangeName)]:
-            _buildNotificationBody(
-              {
-                notificationType: 'rime',
-                rimeNotificationType: 'schemaChanged',
-              }
-              + utils.extractProperties(schemaChangeParams, ['rimeSchemaID', 'rimeSchemaName']),
-              schemaChangeParams,
-              schemaChangedForeground,
-              needUpdateHintStyle=needUpdateHintStyle,
-              hintStyleName=root.name + schemaChangeName + 'HintStyle',
-            )
-            + utils.extractProperties(root[root.name], ['capsLockedStateForegroundStyle', 'uppercasedStateForegroundStyle']),
-        }
-        + {
-          [_rimeSchemaChangedForegroundStyleName(root.name, schemaChangeName)]: newAlphabeticButtonForegroundStyle(root.isDark, root.params, schemaChangeParams),
-        }
-        + {
-          [if std.objectHas(schemaChangeParams, 'swipeUp') && root.showSwipeUpText then generateSwipeForegroundStyleName(root.name, 'Up', schemaChangeName)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeUpTextCenter }, schemaChangeParams.swipeUp),
-          [if std.objectHas(schemaChangeParams, 'swipeDown') && root.showSwipeDownText then generateSwipeForegroundStyleName(root.name, 'Down', schemaChangeName)]: newAlphabeticButtonAlternativeForegroundStyle(root.isDark, { center: swipeDownTextCenter }, schemaChangeParams.swipeDown),
-        } + (
-          if needUpdateHintStyle then
-            _CreateHintStyleReference(root.name + schemaChangeName + 'HintStyle', root.params + schemaChangeParams)
-          else {}
-        ),
-      },
-
-  // 回车键类型变化时生成 notification 及 foreground style
-  // whenReturnKeyChanged 是一个数组，每个元素包含：
-  //   returnKeyType: [int] 或 int — 要匹配的回车键类型
-  //   以及其他通知参数（action, text, systemImageName, backgroundStyle 等）
-  //
-  // 回车键类型值：
-  // 1-Go  2-Google  3-Join  4-Next  5-Route
-  // 6-Search  7-Send  8-Yahoo  9-Done  10-EmergencyCall  11-Continue
-  AddReturnKeyTypeChangeEvent(newForegroundStyle):
-    local hasReturnKeyParams = std.objectHas(root.params, 'whenReturnKeyChanged');
-    if !hasReturnKeyParams then
-      root
-    else
-      local returnKeyParams = root.params.whenReturnKeyChanged;
-      assert std.type(returnKeyParams) == 'array' : 'whenReturnKeyChanged 必须是数组类型';
-      local needUpdateHintStyle = std.objectHas(root[root.name], 'hintStyle');
-      root {
-      [root.name]+: {
-        notification+: [
-          root.name + 'ReturnKeyType'+i+'Notification' for i in std.range(0, std.length(returnKeyParams) - 1)
-        ]
-      },
-      reference+: {
-        [root.name + 'ReturnKeyType'+i+'Notification']:
-          assert std.objectHas(returnKeyParams[i], 'returnKeyType') : 'whenReturnKeyChanged[' + i + '] 必须包含 returnKeyType';
-          local returnKeyType = returnKeyParams[i].returnKeyType;
-          _buildNotificationBody(
-            {
-              notificationType: 'returnKeyType',
-              returnKeyType: if std.type(returnKeyType) == 'array' then returnKeyType else [returnKeyType],
-            },
-            returnKeyParams[i],
-            _buildForegroundStyleList(root.name, 'ReturnKeyType'+i, returnKeyParams[i]),
-            needUpdateHintStyle=needUpdateHintStyle,
-            hintStyleName=root.name + 'ReturnKeyType'+i+'HintStyle',
-          )
-        for i in std.range(0, std.length(returnKeyParams) - 1)
-      }
-      + std.foldl(
-        function(acc, i)
-          acc + _buildNotificationCompanionStyles('ReturnKeyType'+i, returnKeyParams[i], newForegroundStyle, needUpdateHintStyle),
-        std.range(0, std.length(returnKeyParams) - 1),
-        {}
-      ),
-    },
-
-  GetButton(): {
-    [root.name]: root[root.name],
-  },
+// 单行菜单和网格共用菜单项的动作与前景样式。
+local longPressItemRefs(entries, params, isDark) = {
+  [entry.name + 'Style']: {
+    action: entry.item.action,
+    [if foregroundKind(entry.item) != null then 'foregroundStyle']: entry.name + 'ForegroundStyle',
+  }
+  for entry in entries
+} + {
+  [entry.name + 'ForegroundStyle']: newLongPressSymbolsForegroundStyle(isDark, params, entry.item)
+  for entry in entries if foregroundKind(entry.item) != null
 };
 
+local longPress(name, params, isDark) =
+  if !('longPress' in params) then { fields: {}, refs: {} }
+  else
+    local items = params.longPress;
+    assert std.isArray(items) : 'longPress 必须是数组类型';
+    local indices = std.range(0, std.length(items) - 1);
+    local selected = [i for i in indices if std.get(items[i], 'selected', false) == true];
+    local menu = name + 'LongPressSymbolsStyle';
+    local entries = [{ name: name + 'LongPressSymbol' + i, item: items[i] } for i in indices];
+    {
+      fields: { hintSymbolsStyle: menu },
+      refs: {
+        [menu]: hintStyleSize.hintStyle + {
+          insets: { left: 3, right: 3, top: 3, bottom: 3 },
+          symbolStyles: [e.name + 'Style' for e in entries],
+          selectedIndex: if selected == [] then std.floor(std.length(items) / 2) else selected[0],
+          backgroundStyle: longPressSymbolsBackgroundStyleName,
+          selectedBackgroundStyle: longPressSymbolsSelectedBackgroundStyleName,
+        },
+      } + longPressItemRefs(entries, params, isDark),
+    };
+
+local longPressGrid(name, params, isDark) =
+  if !('longPressGrid' in params) then { fields: {}, refs: {} }
+  else
+    local grid = params.longPressGrid;
+    assert std.isObject(grid) && 'rows' in grid && std.isArray(grid.rows) : 'longPressGrid.rows 必须是二维数组';
+    local menu = name + 'LongPressSymbolsGridStyle';
+    local cell(item, r, c) =
+      if item == null || item == '~' then null
+      else
+        assert std.isObject(item) && 'action' in item : 'longPressGrid.rows[%d][%d] 必须包含 action' % [r, c];
+        { name: name + 'LongPressSymbol%d_%d' % [r, c], item: item };
+    local rows = std.mapWithIndex(function(r, row)
+      assert std.isArray(row) : 'longPressGrid.rows[%d] 必须是数组' % r;
+      std.mapWithIndex(function(c, item) cell(item, r, c), row), grid.rows);
+    {
+      fields: { hintSymbolsGridStyle: menu },
+      refs: {
+        [menu]: {
+          backgroundStyle: longPressSymbolsBackgroundStyleName,
+          selectedBackgroundStyle: longPressSymbolsSelectedBackgroundStyleName,
+          symbolRows: [[if e == null then null else e.name + 'Style' for e in row] for row in rows],
+        } + utils.extractProperties(grid, [
+          'anchor', 'selected', 'size', 'spacing', 'insets', 'offset', 'moveStep', 'moveThreshold',
+          'backgroundStyle', 'selectedBackgroundStyle',
+        ]),
+      } + longPressItemRefs([e for row in rows for e in row if e != null], params, isDark),
+    };
+
+local buildCaseOverride(name, state, button, baseParams, isDark, showUp, showDown, newButtonForegroundStyle) =
+  if !(state in baseParams) then { fields: {}, refs: {} }
+  else
+    local params = baseParams[state];
+    local suffix = utils.capitalize(state);
+    local inheritedForeground = std.get(std.get(button, 'uppercased', {}), 'foregroundStyle', button.foregroundStyle);
+    local foreground =
+      if inheritedForeground == null then []
+      else if std.isArray(inheritedForeground) then inheritedForeground
+      else [inheritedForeground];
+    local inheritedStyleName(baseName, uppercasedName) =
+      if state == 'capsLocked' && std.member(foreground, uppercasedName) then uppercasedName else baseName;
+    local mainStyleName = name + suffix + 'ForegroundStyle';
+    local previousMainStyle = inheritedStyleName(name + 'ForegroundStyle', name + 'UppercasedForegroundStyle');
+    local hasDisplayContent(p) = foregroundKind(p) != null;
+    local useGeneratedForeground = !std.objectHas(params, 'foregroundStyle');
+    local replaceMain = useGeneratedForeground && std.member(foreground, previousMainStyle) && hasDisplayContent(params);
+    local swipeOverrides(showText, direction, center) =
+      local key = 'swipe' + direction;
+      local swipe = std.get(params, key, {});
+      local actionKey = key + 'Action';
+      local shorthandAction = utils.extractProperty(swipe, 'action');
+      local displayParams = swipe + (
+        if std.objectHas(params, actionKey) then { action: params[actionKey] } else {}
+      );
+      local styleName = generateSwipeForegroundStyleName(name, direction, suffix);
+      local previousStyle = inheritedStyleName(
+        generateSwipeForegroundStyleName(name, direction),
+        generateSwipeForegroundStyleName(name, direction, 'Uppercased')
+      );
+      local hasPreviousStyle = std.member(foreground, previousStyle);
+      local generateHint = useGeneratedForeground && showText && std.objectHas(params, key)
+        && !std.objectHas(params, key + 'ForegroundStyle') && hasDisplayContent(displayParams);
+      {
+        fields: { [if std.objectHas(shorthandAction, 'action') then actionKey]: shorthandAction.action },
+        replacements: { [if generateHint && hasPreviousStyle then previousStyle]: styleName },
+        addedStyles: if generateHint && !hasPreviousStyle then [styleName] else [],
+        references: {
+          [if generateHint then styleName]:
+            newAlphabeticButtonAlternativeForegroundStyle(isDark, { center: center } + displayParams),
+        },
+      };
+    local up = swipeOverrides(showUp, 'Up', swipeUpTextCenter);
+    local down = swipeOverrides(showDown, 'Down', swipeDownTextCenter);
+    local replacements = { [if replaceMain then previousMainStyle]: mainStyleName } + up.replacements + down.replacements;
+    local addedStyles = up.addedStyles + down.addedStyles;
+    local overrides =
+      up.fields + down.fields
+      + {
+        [if replacements != {} || addedStyles != [] then 'foregroundStyle']:
+          replaceGivenPairs(foreground, replacements) + addedStyles,
+      }
+      + utils.extractProperties(params, [
+        'action', 'repeatAction', 'swipeUpAction', 'swipeDownAction',
+        'backgroundStyle', 'foregroundStyle', 'swipeUpForegroundStyle', 'swipeDownForegroundStyle',
+        'hintStyle', 'hintSymbolsStyle', 'hintSymbolsGridStyle', 'animation',
+      ]);
+    {
+      fields: { [if overrides != {} then state]: overrides },
+      refs: {
+        [if replaceMain then mainStyleName]: newButtonForegroundStyle(isDark, baseParams, params),
+      } + up.references + down.references,
+    };
+
+// 每条规则描述一个独立通知；数组的顺序就是最终的注册顺序。
+local eventRules(params) =
+  local rule(suffix, p, match) = { suffix: suffix, params: p, match: match };
+  local indexed(key, suffix, match) =
+    local entries = std.get(params, key, []);
+    assert std.isArray(entries) : key + ' 必须是数组';
+    [rule(suffix + i, entries[i], match(entries[i])) for i in std.range(0, std.length(entries) - 1)];
+  (if 'whenPreeditChanged' in params then
+     [rule('PreeditChanged', params.whenPreeditChanged, { notificationType: 'preeditChanged' })]
+   else [])
+  + indexed('whenKeyboardAction', 'KeyboardAction', function(p)
+      { notificationType: 'keyboardAction' }
+      + utils.extractProperties(p, ['lockedNotificationMatchState', 'notificationKeyboardAction']))
+  + indexed('whenReturnKeyChanged', 'ReturnKeyType', function(p)
+      assert 'returnKeyType' in p : '必须提供 returnKeyType';
+      { notificationType: 'returnKeyType', returnKeyType: if std.isArray(p.returnKeyType) then p.returnKeyType else [p.returnKeyType] })
+  + (if 'whenRimeOptionChanged' in params then
+       local p = params.whenRimeOptionChanged;
+       assert 'optionName' in p && 'optionValue' in p && std.isBoolean(p.optionValue) : '必须提供 optionName 和布尔值 optionValue';
+       [rule(p.optionName + (if p.optionValue then 'On' else 'Off'), p, {
+         notificationType: 'rime', rimeNotificationType: 'optionChanged',
+         rimeOptionName: p.optionName, rimeOptionValue: p.optionValue,
+       })]
+     else [])
+  + (if 'whenRimeSchemaChanged' in params then
+       local p = params.whenRimeSchemaChanged;
+       assert 'rimeSchemaID' in p || 'rimeSchemaName' in p : '必须提供 rimeSchemaID 或 rimeSchemaName';
+       [rule('RimeSchemaChangedTo' + (if 'rimeSchemaID' in p then p.rimeSchemaID else p.rimeSchemaName), p,
+         { notificationType: 'rime', rimeNotificationType: 'schemaChanged' }
+         + utils.extractProperties(p, ['rimeSchemaID', 'rimeSchemaName']))]
+     else []);
+
+local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSetting=true) =
+  local alphabetic = kind == 'alphabetic';
+  local toolbar = kind == 'toolbar';
+  local mainStyle = if toolbar then
+                      function(dark, base, extra={}) foreground(foregroundDefaults(
+                        colors.toolbarButtonForegroundColor, colors.toolbarButtonHighlightedForegroundColor,
+                        fonts.toolbarButtonTextFontSize, fonts.toolbarButtonImageFontSize), dark, base, extra)
+                    else if alphabetic then newAlphabeticButtonForegroundStyle
+                    else if kind == 'color' then newColorButtonForegroundStyle
+                    else newSystemButtonForegroundStyle;
+  local mainName = name + 'ForegroundStyle';
+  local showUp = toolbar || (alphabetic && (!swipeTextFollowSetting || swipeUpTextCenter != null));
+  local showDown = toolbar || (alphabetic && (!swipeTextFollowSetting || swipeDownTextCenter != null));
+  local directions = [
+    { key: 'swipeUp', direction: 'Up', show: showUp, center: swipeUpTextCenter },
+    { key: 'swipeDown', direction: 'Down', show: showDown, center: swipeDownTextCenter },
+  ];
+  local visibleSwipes(p) = [d for d in directions if d.show && d.key in p];
+  local swipeName(d, suffix='') = generateSwipeForegroundStyleName(name, d.direction, suffix);
+  local swipes(p) = { [d.key + 'Action']: p[d.key].action for d in directions if d.key in p && 'action' in p[d.key] };
+  local hints(suffix, p) =
+    // 常态气泡始终提供已配置的滑动文字；通知气泡沿用键帽的显示设置。
+    hintReferences(name + suffix, p, std.get(params, 'hintStyle', {}), isDark,
+                   suffix == '' || showUp, suffix == '' || showDown);
+
+  // 常态的按键字段与同级样式定义分开收集。
+  assert ('foregroundStyleName' in params) == ('foregroundStyle' in params) : 'foregroundStyleName 和 foregroundStyle 必须一起提供';
+  local foregroundNames = std.get(params, 'foregroundStyleName', [mainName]);
+  assert std.isArray(foregroundNames) : 'foregroundStyleName 必须是数组';
+  local bg = std.get(params, 'backgroundStyleName', kind + 'ButtonBackgroundStyle');
+  assert toolbar || std.isString(bg) : 'backgroundStyleName 必须是字符串';
+  local menu = if toolbar then { fields: {}, refs: {} } else longPress(name, params, isDark);
+  local grid = if toolbar then { fields: {}, refs: {} } else longPressGrid(name, params, isDark);
+  local base = utils.extractProperties(params, ['size', 'bounds', 'action', 'repeatAction', 'notification'])
+    + {
+      [if !toolbar then 'backgroundStyle']: bg,
+      foregroundStyle: foregroundNames + (if toolbar then [] else [swipeName(d) for d in visibleSwipes(params)]),
+      [if needHint then 'hintStyle']: name + 'HintStyle',
+      [if alphabetic then 'animation']: [buttonAnimationName],
+    } + (if toolbar then {} else swipes(params)) + menu.fields + grid.fields;
+  local baseRefs = (if toolbar then {} else std.get(params, 'backgroundStyle', {})) + {
+    [if std.member(foregroundNames, mainName) then mainName]:
+      if toolbar then newToolbarButtonForegroundStyle(isDark, params) else mainStyle(isDark, params),
+  } + std.get(params, 'foregroundStyle', {})
+    + (if needHint then hints('', params) else {})
+    + { [swipeName(d)]: newAlphabeticButtonAlternativeForegroundStyle(isDark, { center: d.center } + params[d.key])
+        for d in visibleSwipes(params) if !toolbar }
+    + menu.refs + grid.refs;
+
+  // 锁定态的前景层可以继承大写态已经替换的图层。
+  local caseState(state, inherited, style) =
+    if toolbar then { fields: {}, refs: {} }
+    else buildCaseOverride(name, state, inherited, params, isDark, showUp, showDown, style);
+  local upper = caseState('uppercased', base, if alphabetic then newAlphabeticButtonUppercaseForegroundStyle else mainStyle);
+  local locked = caseState('capsLocked', base + upper.fields, mainStyle);
+
+  // 事件独立编译；Rime 选项额外提供按键首次显示时的条件前景。
+  local notification(rule) =
+    local p = rule.params;
+    local suffix = rule.suffix;
+    local eventName = name + suffix + 'Notification';
+    local eventMain = name + suffix + 'ForegroundStyle';
+    local match = rule.match;
+    local rime = match.notificationType == 'rime';
+    local option = rime && match.rimeNotificationType == 'optionChanged';
+    local visible = visibleSwipes(p);
+    local replacements = { [mainName]: eventMain } + { [swipeName(d)]: swipeName(d, suffix) for d in visible };
+    local inherited = base.foregroundStyle;
+    local layers =
+      if match.notificationType == 'keyboardAction' then
+        replaceGivenPairs(if inherited == [] || std.isString(inherited[0]) then inherited else inherited[0].styleName, replacements)
+      else if rime then replaceGivenPairs(inherited, replacements)
+      else [eventMain] + [swipeName(d, suffix) for d in visible];
+    {
+      name: eventName,
+      fields: if option then {
+        foregroundStyle: [
+          { styleName: inherited, conditionKey: 'rime$' + p.optionName, conditionValue: !p.optionValue },
+          { styleName: layers, conditionKey: 'rime$' + p.optionName, conditionValue: p.optionValue },
+        ],
+      } else {},
+      refs: {
+        [eventName]: match + std.prune({
+          backgroundStyle: std.get(p, 'backgroundStyle', std.get(base, 'backgroundStyle', null)),
+          foregroundStyle: layers,
+        })
+          + std.prune(swipes(p)) + utils.extractProperty(p, 'action') + utils.extractProperty(params, 'bounds')
+          + { [if needHint then 'hintStyle']: name + suffix + 'HintStyle' },
+        [eventMain]: (if rime then newAlphabeticButtonForegroundStyle else mainStyle)(isDark, params, p),
+      } + { [swipeName(d, suffix)]: newAlphabeticButtonAlternativeForegroundStyle(isDark, { center: d.center }, p[d.key])
+            for d in visible }
+        + (if needHint then hints(suffix, params + p) else {}),
+    };
+  local events = [notification(rule) for rule in eventRules(params)];
+  local button = base + upper.fields + locked.fields
+    + std.foldl(function(fields, event) fields + event.fields, events, {})
+    + { [if events != [] then 'notification']: std.get(base, 'notification', []) + [e.name for e in events] };
+  { [name]: button } + baseRefs + upper.refs + locked.refs
+    + std.foldl(function(refs, event) refs + event.refs, events, {});
+
 local newToolbarButton(name, isDark=false, params={}) =
-  local button = newButton(name, 'system', isDark, params)
-    .AddForegroundStyle(newToolbarButtonForegroundStyle)
-    .AddPropertiesInParams()
-    .AddRimeOptionChangeEvent();
-  button.GetButton() + button.reference;
+  buildButton(name, 'toolbar', isDark, params);
 
 local newAlphabeticButton(name, isDark=false, params={}, needHint=true, swipeTextFollowSetting=true) =
-  local button = newButton(name, 'alphabetic', isDark, params)
-    .AddBackgroundStyle()
-    .AddForegroundStyle(newAlphabeticButtonForegroundStyle)
-    .AddHintStyle(needHint)
-    .AddSwipeUp(if swipeTextFollowSetting then swipeUpTextCenter!=null else true)
-    .AddSwipeDown(if swipeTextFollowSetting then swipeDownTextCenter!=null else true)
-    .AddPropertiesInParams()
-    .AddUppercasedState(newAlphabeticButtonUppercaseForegroundStyle)
-    .AddCapsLockedState(newAlphabeticButtonForegroundStyle)
-    .AddAnimation()
-    .AddLongPress()
-    .AddPreeditChangeEvent(newAlphabeticButtonForegroundStyle)
-    .AddKeyboardActionEvent(newAlphabeticButtonForegroundStyle)
-    .AddReturnKeyTypeChangeEvent(newAlphabeticButtonForegroundStyle)
-    .AddRimeOptionChangeEvent()
-    .AddSchemaChangeEvent();
-  button.GetButton() + button.reference;
+  buildButton(name, 'alphabetic', isDark, params, needHint, swipeTextFollowSetting);
 
 local newSystemButton(name, isDark=false, params={}) =
-  local button = newButton(name, 'system', isDark, params)
-    .AddBackgroundStyle()
-    .AddForegroundStyle(newSystemButtonForegroundStyle)
-    .AddSwipeUp(false)
-    .AddSwipeDown(false)
-    .AddPropertiesInParams()
-    .AddUppercasedState(newSystemButtonForegroundStyle)
-    .AddCapsLockedState(newSystemButtonForegroundStyle)
-    .AddLongPress()
-    .AddPreeditChangeEvent(newSystemButtonForegroundStyle)
-    .AddKeyboardActionEvent(newSystemButtonForegroundStyle)
-    .AddReturnKeyTypeChangeEvent(newSystemButtonForegroundStyle)
-    .AddRimeOptionChangeEvent()
-    .AddSchemaChangeEvent();
-  button.GetButton() + button.reference;
+  buildButton(name, 'system', isDark, params);
 
 local newColorButton(name, isDark=false, params={}) =
-  local button = newButton(name, 'color', isDark, params)
-    .AddBackgroundStyle()
-    .AddForegroundStyle(newColorButtonForegroundStyle)
-    .AddSwipeUp(false)
-    .AddSwipeDown(false)
-    .AddPropertiesInParams()
-    .AddUppercasedState(newColorButtonForegroundStyle)
-    .AddCapsLockedState(newColorButtonForegroundStyle)
-    .AddLongPress()
-    .AddPreeditChangeEvent(newColorButtonForegroundStyle)
-    .AddKeyboardActionEvent(newColorButtonForegroundStyle)
-    .AddReturnKeyTypeChangeEvent(newColorButtonForegroundStyle)
-    .AddRimeOptionChangeEvent()
-    .AddSchemaChangeEvent();
-  button.GetButton() + button.reference;
-
+  buildButton(name, 'color', isDark, params);
 
 local spaceButtonRimeSchemaForegroundStyleName = 'spaceButtonRimeSchemaForegroundStyle';
 local newSpaceButtonRimeSchemaForegroundStyle(schemaNameText, isDark=false) =
