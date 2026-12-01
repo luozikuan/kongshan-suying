@@ -69,7 +69,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, extraParams={}) =
   // System buttons
   + std.foldl(
     function(acc, button) acc +
-      basicStyle.newSystemButton(button.name, isDark, button.params),
+      basicStyle.newSystemButton(button.name, isDark, button.params, style=std.get(button, 'style', {})),
     [
       symbolicButtons.pageUp,
       symbolicButtons.pageDown,
@@ -83,12 +83,15 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, extraParams={}) =
           unlockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, { systemImageName: { ios: 'lock.open', android: 'lock_open'} }),
           lockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, { systemImageName: { ios: 'lock', android: 'lock'} }),
         },
-      }))
+      },
+      style=std.get(symbolicButtons.lockButton, 'style', {}),
+    ))
 
   + basicStyle.newColorButton(
     commonButtons.gotoPrimaryKeyboardButton.name,
     isDark,
-    commonButtons.gotoPrimaryKeyboardButton.params
+    commonButtons.gotoPrimaryKeyboardButton.params,
+    style=std.get(commonButtons.gotoPrimaryKeyboardButton, 'style', {}),
   );
 
 {

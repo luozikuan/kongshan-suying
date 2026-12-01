@@ -167,7 +167,7 @@ local commonButtons = import './Common.libsonnet';
     self.xButton, self.wButton, self.aButton, self.sButton,
   ],
 
-  commaButton: {
+  commaButton: commonButtons.commaButton {
     name: 'commaButton',
     params: std.mergePatch(commonButtons.commaButton.params, {
       whenPreeditChanged: {
@@ -177,7 +177,7 @@ local commonButtons = import './Common.libsonnet';
     }),
   },
 
-  alphabeticButton: {
+  alphabeticButton: commonButtons.alphabeticButton {
     name: 'alphabeticButton',
     params: std.mergePatch(commonButtons.alphabeticButton.params, {
       longPress: [

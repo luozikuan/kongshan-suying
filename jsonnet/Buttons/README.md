@@ -368,3 +368,61 @@ commaButton: {
   },
 },
 ```
+
+
+## 给单个按键设置样式
+
+布局的 `style` 可以填 `'alphabetic'`（默认）、`'system'`、`'color'`，也可以填从
+`BasicStyle.libsonnet` 导出的 `baseStyle`、`alphabeticStyle`、`systemStyle`、`colorStyle` 派生的对象。
+浮动面板继续用 `'floating'`。覆盖顺序为布局样式 → 按键的 `style` → 当前状态或事件的 `style`。
+
+例如，在 `Components/Pinyin/Pinyin26.libsonnet` 的 `keyboardLayout` 中，
+在现有的 `letter(button)` 定义之后增加：
+
+```jsonnet
+local homeKeyStyle = std.mergePatch(basicStyle.alphabeticStyle, {
+  background: { normalColor: '#FF0000' },
+});
+```
+
+把该行原有的 f、j 两个布局节点分别改成下面的写法，可以沿用 `letter` 设置的宽度和参数：
+
+```jsonnet
+letter(buttons.fButton) { style: homeKeyStyle },
+letter(buttons.jButton) { style: homeKeyStyle },
+```
+
+`background` 和 `foreground` 都可以是样式对象或 `function(p)`。
+常态函数收到当前布局处理后的按键参数，包括 `extraParam` 和计算出的 `size`。
+大小写和事件函数收到叠加当前状态后的参数。函数也可以用 `p.isDark` 选择深浅色资源。
+`swipeUp` 和 `swipeDown` 的函数收到对应方向的参数，例如 `p.action.symbol`。
+要单独修改大写或锁定态，可以在样式集中写 `uppercased: { foreground: ... }` 或
+`capsLocked: { background: ... }`。按键动作仍写在 `params` 及其状态节点中。
+
+### 空格键在输入编码时换图
+
+在 `Common.libsonnet` 中定义图片样式函数：
+
+```jsonnet
+local keyImage(id) = {
+  buttonStyleType: 'fileImage',
+  normalImage: { file: 'keys', image: id },
+};
+```
+
+在原有的 `spaceButton` 对象上叠加以下配置。`style` 与 `name`、`params` 同级，
+事件的 `style` 则位于 `params.whenPreeditChanged` 内。下面的 `+:` 保留原有事件动作和滑动配置：
+
+```jsonnet
+{
+  style: { foreground: keyImage('spaceIdle') },
+  params+: {
+    whenPreeditChanged+: {
+      style: { foreground: keyImage('spaceComposing') },
+    },
+  },
+}
+```
+
+这个例子使用当前主题 `resources/` 下的 `keys.png` 和配套的 `keys.yaml`，
+其中需要定义 `spaceIdle`、`spaceComposing` 两个小图。方案名配置为独立图层时会与主图一起显示。

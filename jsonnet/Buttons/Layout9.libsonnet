@@ -131,7 +131,7 @@ local commonButtons = import './Common.libsonnet';
   },
 
   // 空格，增加上滑输入数字 0 功能
-  spaceButton: {
+  spaceButton: commonButtons.spaceButton {
     name: 'spaceButton',
     params: std.mergePatch(commonButtons.spaceButton.params, {
       swipeUp: { action: { symbol: '0' } },

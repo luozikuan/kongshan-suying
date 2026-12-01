@@ -113,6 +113,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
           else {}
         ),
         needHint=false,
+        style=std.get(button, 'style', {}),
       ),
     numericButtons.numericButtons + [
       numericButtons.aHexButton,
@@ -133,7 +134,8 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
       basicStyle.newSystemButton(
         button.name,
         isDark,
-        button.params
+        button.params,
+        style=std.get(button, 'style', {}),
       ),
     [
       numericButtons.numericSpaceButton,
@@ -150,8 +152,9 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
         isDark,
         commonButtons.gotoPrimaryKeyboardButton.params + {
           size: { height: '1/4' },
-        }
-      ));
+        },
+      style=std.get(commonButtons.gotoPrimaryKeyboardButton, 'style', {}),
+    ));
 
 local backgroundInsets(isPad=false) = if !isPad then
 {

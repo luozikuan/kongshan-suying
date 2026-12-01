@@ -354,7 +354,7 @@ local commonButtons = import './Common.libsonnet';
     },
   },
 
-  spaceButton: {
+  spaceButton: commonButtons.spaceButton {
     name: 'spaceButton',
     params: commonButtons.spaceButton.params + {
       whenPreeditChanged: {
@@ -364,7 +364,7 @@ local commonButtons = import './Common.libsonnet';
     },
   },
 
-  enterButton: {
+  enterButton: commonButtons.enterButton {
     name: 'enterButton',
     params: commonButtons.enterButton.params + {
       // 注音方案中，回車鍵打字時功能爲“選定”而非“确认”

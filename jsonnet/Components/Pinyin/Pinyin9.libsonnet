@@ -182,6 +182,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
           else {}
         ),
         needHint=false,
+        style=std.get(button, 'style', {}),
       ),
     pinyin9Buttons.t9Buttons,
     {})
@@ -191,7 +192,8 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     isDark,
     {
       size: { height: '1/4' },
-    } + commonButtons.numericButton.params
+    } + commonButtons.numericButton.params,
+    style=std.get(commonButtons.numericButton, 'style', {}),
   )
 
   + basicStyle.newSystemButton(
@@ -201,6 +203,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     {
       size: { width: { percentage: 0.2 } },
     },
+    style=std.get(pinyin9Buttons.cursorRightButton, 'style', {}),
   )
 
   + basicStyle.newAlphabeticButton(
@@ -208,6 +211,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     isDark,
     basicStyle.newSpaceButtonForegroundStyle(pinyin9Buttons.spaceButton.params, '$rimeSchemaName', isDark),
     needHint=false,
+    style=std.get(pinyin9Buttons.spaceButton, 'style', {}),
   )
 
   + basicStyle.newSystemButton(
@@ -215,19 +219,22 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     isDark, commonButtons.alphabeticButton.params +
     {
       size: { width: { percentage: 0.2 } },
-    }
+    },
+    style=std.get(commonButtons.alphabeticButton, 'style', {}),
   )
 
   + basicStyle.newSystemButton(
     commonButtons.backspaceButton.name,
     isDark,
     commonButtons.backspaceButton.params,
+    style=std.get(commonButtons.backspaceButton, 'style', {}),
   )
 
   + basicStyle.newSystemButton(
     commonButtons.clearPreeditButton.name,
     isDark,
     commonButtons.clearPreeditButton.params,
+    style=std.get(commonButtons.clearPreeditButton, 'style', {}),
   )
 
   + basicStyle.newColorButton(
@@ -235,7 +242,8 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     isDark,
     {
       size: { height: '2/4' },
-    } + commonButtons.enterButton.params
+    } + commonButtons.enterButton.params,
+    style=std.get(commonButtons.enterButton, 'style', {}),
   );
 
 local backgroundInsets(isPad=false) = if !isPad then

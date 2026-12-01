@@ -9,13 +9,15 @@ local renderButton(cell, isDark, totalWeight) =
                  + (if totalWeight == null then {} else {
                      size+: { width: { percentage: std.get(cell, 'weight', 1) / totalWeight } },
                    });
-  if style == 'alphabetic' then
-    basicStyle.newAlphabeticButton(button.name, isDark, params,
-                                  std.get(extra, 'needHint', true), std.get(extra, 'swipeTextFollowSetting', true))
-  else if style == 'system' then basicStyle.newSystemButton(button.name, isDark, params)
-  else if style == 'color' then basicStyle.newColorButton(button.name, isDark, params)
-  else if style == 'floating' then basicStyle.newFloatingKeyboardButton(button.name, isDark, params)
-  else error 'Unknown button style: ' + style;
+  local kind = if std.isObject(style) then style.kind else style;
+  if kind == 'floating' then basicStyle.newFloatingKeyboardButton(button.name, isDark, params)
+  else
+    assert std.member(['alphabetic', 'system', 'color'], kind) : 'Unknown button style: ' + kind;
+    basicStyle.buildButton(button.name, kind, isDark, params,
+      needHint=kind == 'alphabetic' && std.get(extra, 'needHint', true),
+      swipeTextFollowSetting=std.get(extra, 'swipeTextFollowSetting', true),
+      layoutStyle=if std.isObject(style) then style else null,
+      buttonStyle=std.get(button, 'style', {}));
 
 {
   width(value): { size: { width: value } },
