@@ -8,6 +8,12 @@ local toolbar = import '../Toolbar.libsonnet';
 local utils = import '../../Utils/Utils.libsonnet';
 
 
+local cursorOrGlobeButton =
+  if settings.showGlobeButton then
+    commonButtons.iOSNextKeyboardButton
+  else
+    pinyin9Buttons.cursorRightButton;
+
 // 窄 VStack 宽度样式
 local narrowVStackStyle = {
   local this = self,
@@ -79,7 +85,7 @@ local t9KeyboardLayout = {
           {
             HStack: {
               subviews: [
-                { Cell: pinyin9Buttons.cursorRightButton.name, },
+                { Cell: cursorOrGlobeButton.name, },
                 { Cell: pinyin9Buttons.spaceButton.name, },
                 { Cell: commonButtons.alphabeticButton.name, },
               ],
@@ -197,13 +203,13 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
   )
 
   + basicStyle.newSystemButton(
-    pinyin9Buttons.cursorRightButton.name,
+    cursorOrGlobeButton.name,
     isDark,
-    pinyin9Buttons.cursorRightButton.params +
+    cursorOrGlobeButton.params +
     {
       size: { width: { percentage: 0.2 } },
     },
-    style=std.get(pinyin9Buttons.cursorRightButton, 'style', {}),
+    style=std.get(cursorOrGlobeButton, 'style', {}),
   )
 
   + basicStyle.newAlphabeticButton(

@@ -44,8 +44,7 @@ local keyboardLayout(isDark) =
       ],
     } },
     { HStack: {
-      subviews: [
-        { Cell: commonButtons.numericButton, style: 'system', extraParam: rowLayout.width({ percentage: 0.2 }) },
+      subviews: rowLayout.bottomLeftButtons(commonButtons.numericButton) + [
         {
           Cell: commonButtons.commaButton,
           extraParam: rowLayout.width({ percentage: 0.12 }) + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },

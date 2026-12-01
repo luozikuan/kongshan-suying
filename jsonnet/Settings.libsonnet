@@ -31,6 +31,10 @@
   symbolicLayout: 'default',
 
 
+  # 是否显示小地球按钮，用于切换输入法
+  showGlobeButton: false,
+
+
   # 输入时空格键上的内容，支持固定内容和变量
   # 注意：bopomofo 佈局下此項不生效，因為空格鍵打字中用於選聲調（一聲）
   # 变量可选如下：

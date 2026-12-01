@@ -91,8 +91,7 @@ local keyboardLayout(isDark) =
     } },
     { HStack: {
       style: fourthRowStyle.name,
-      subviews: [
-        { Cell: commonButtons.enterButton, style: 'color', extraParam: rowLayout.width({ percentage: 0.2 }) },
+      subviews: rowLayout.bottomLeftButtons(commonButtons.enterButton, style='color', widthWithGlobe=0.17) + [
         {
           Cell: buttons.commaButton,
           extraParam: rowLayout.width({ percentage: 0.12 }) + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },

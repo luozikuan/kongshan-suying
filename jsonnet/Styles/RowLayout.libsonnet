@@ -1,3 +1,5 @@
+local settings = import '../Settings.libsonnet';
+local commonButtons = import '../Buttons/Common.libsonnet';
 local basicStyle = import './BasicStyle.libsonnet';
 local utils = import '../Utils/Utils.libsonnet';
 
@@ -21,6 +23,12 @@ local renderButton(cell, isDark, totalWeight) =
 
 {
   width(value): { size: { width: value } },
+
+  bottomLeftButtons(button, style='system', widthWithGlobe=0.15, defaultWidth={ percentage: 0.2 }): [
+    { Cell: button, style: style, extraParam: $.width(if settings.showGlobeButton then { percentage: widthWithGlobe } else defaultWidth) },
+  ] + (if settings.showGlobeButton then [
+    { Cell: commonButtons.iOSNextKeyboardButton, style: 'system', extraParam: $.width({ percentage: 0.1 }) },
+  ] else []),
 
   space(button, label, isDark): {
     Cell: button { params: basicStyle.newSpaceButtonForegroundStyle(button.params, label, isDark) },
