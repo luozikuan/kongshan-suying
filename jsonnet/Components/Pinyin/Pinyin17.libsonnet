@@ -6,7 +6,7 @@ local preedit = import '../Preedit.libsonnet';
 local toolbar = import '../Toolbar.libsonnet';
 local utils = import '../../Utils/Utils.libsonnet';
 
-// 乱序17键布局
+// 林氏乱序17键布局
 local keyboardLayout(isDark) =
   local letter(button) = {
     Cell: button,

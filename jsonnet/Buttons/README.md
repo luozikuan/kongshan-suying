@@ -9,7 +9,8 @@
 - Common：一些通用按键功能，例如shift, space, enter 等。
 - Layout9: 九宫格键盘。
 - Layout14: 14键布局。
-- Layout17：17键布局。
+- Layout17：林氏乱序17键布局。
+- LayoutKouKou：口口双拼（格道乱序17键）布局。
 - Layout18：18键布局。
 - Layout26：26 键中文和英文键盘。
 - LayoutNumeric：数字键盘。
