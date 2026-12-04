@@ -115,7 +115,8 @@ local settings = import '../Settings.libsonnet';
         {
           // NOTE: 此通知仅用来更新 enterButton 的前景文字 $returnKeyType
           //       匹配不上 returnKeyType:[] 中指定的值，就会使用默认的文字 $returnKeyType
-          returnKeyType: [],
+          returnKeyType: [1,2,3,4,5,6,7,8,9,10,11],
+          text: '$returnKeyType',
         },
       ],
     },
