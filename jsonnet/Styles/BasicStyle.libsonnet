@@ -566,7 +566,9 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
     local patch = std.get(p, 'style', {});
     local active = std.mergePatch(parent.style, patch);
     local effective = inheritDisplay(parent.params, p);
-    local foreground = asLayers(parent.node.foregroundStyle);
+    local inheritedForeground = asLayers(parent.node.foregroundStyle);
+    local hiddenLayers = std.get(p, 'hiddenForegroundLayers', [], inc_hidden=true);
+    local foreground = [layer for layer in inheritedForeground if !std.member(hiddenLayers, layer)];
     local autoForeground = !std.objectHas(p, 'foregroundStyle');
     local upper = parent.upper || (alphabetic && uppercased && foregroundKind(p) != null);
     local main = name + suffix + 'ForegroundStyle';
@@ -609,7 +611,8 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
       && ('background' in patch || 'backgroundStyleName' in p || (std.isFunction(active.background) && p != {}));
     local bg = background(active.background, hintParams, suffix);
     local fields = up.field + down.field + {
-      [if replacements != {} || added != [] then 'foregroundStyle']: replaceGivenPairs(foreground, replacements) + added,
+      [if autoForeground && (foreground != inheritedForeground || replacements != {} || added != []) then 'foregroundStyle']:
+        replaceGivenPairs(foreground, replacements) + added,
       [if replaceBackground then 'backgroundStyle']: bg.name,
       [if hasHint then 'hintStyle']: name + suffix + 'HintStyle',
     } + utils.extractProperties(p, nativeFields);
@@ -714,7 +717,10 @@ local newSpaceButtonForegroundStyle(params, schemaNameText, isDark=false) =
       systemImageName: null,
       fontSize: fonts.systemButtonTextFontSize,
     }
-    else {});
+    else {})
+  + (if needCornerSchemaName && std.isObject(std.get(params, 'preediting', null)) then {
+    preediting+: { hiddenForegroundLayers:: [spaceButtonRimeSchemaForegroundStyleName] },
+  } else {});
 
 
 {

@@ -308,4 +308,4 @@ local keyImage(id) = {
 ```
 
 这个例子使用当前主题 `resources/` 下的 `keys.png` 和配套的 `keys.yaml`，
-其中需要定义 `spaceIdle`、`spaceComposing` 两个小图。方案名配置为独立图层时会与主图一起显示。
+其中需要定义 `spaceIdle`、`spaceComposing` 两个小图。方案名配置为独立图层时，只在未输入编码时显示。
