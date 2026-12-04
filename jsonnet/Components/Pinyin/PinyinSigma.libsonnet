@@ -153,5 +153,4 @@ else
     + basicStyle.newButtonAnimation()
     + newKeyLayout(isDark, isPad, isPortrait, needSplit=needSplit)
     // Notifications
-    + basicStyle.rimeSchemaChangedNotification
 }

@@ -107,7 +107,7 @@ local commonButtons = import './Common.libsonnet';
       swipeUp: { action: { character: '{' } },
       swipeDown: { action: { character: '}' } },
 
-      whenPreeditChanged: {
+      preediting: {
         swipeUp: {
           action: { character: '7' },
           text: '一声',
@@ -122,7 +122,7 @@ local commonButtons = import './Common.libsonnet';
       action: { character: 'w' },
       swipeUp: { action: { character: '?' } },
 
-      whenPreeditChanged: {
+      preediting: {
         swipeUp: {
           action: { character: '8' },
           text: '二声',
@@ -137,7 +137,7 @@ local commonButtons = import './Common.libsonnet';
       action: { character: 'a' },
       swipeUp: { action: { character: ';' } },
 
-      whenPreeditChanged: {
+      preediting: {
         swipeUp: {
           action: { character: '9' },
           text: '三声',
@@ -152,7 +152,7 @@ local commonButtons = import './Common.libsonnet';
       action: { character: 's' },
       swipeUp: { action: { character: '^' } },
 
-      whenPreeditChanged: {
+      preediting: {
         swipeUp: {
           action: { character: '0' },
           text: '四声',
@@ -170,7 +170,7 @@ local commonButtons = import './Common.libsonnet';
   commaButton: commonButtons.commaButton {
     name: 'commaButton',
     params: std.mergePatch(commonButtons.commaButton.params, {
-      whenPreeditChanged: {
+      preediting: {
         action: { character: 'h' },
         center: { y: 0.5 },
       },

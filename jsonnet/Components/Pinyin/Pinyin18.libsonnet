@@ -95,5 +95,4 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, needSplit=false) 
     + basicStyle.newButtonAnimation()
     + newKeyLayout(isDark, isPad, isPortrait, needSplit=needSplit)
     // Notifications
-    + basicStyle.rimeSchemaChangedNotification
 }

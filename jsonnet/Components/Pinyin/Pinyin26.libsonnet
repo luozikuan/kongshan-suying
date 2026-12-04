@@ -139,5 +139,4 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=Keyb
     + basicStyle.newButtonAnimation()
     + newKeyLayout(isDark, isPad, isPortrait, keyboardType, needSplit=needSplit)
     // Notifications
-    + basicStyle.rimeSchemaChangedNotification
 }

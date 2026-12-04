@@ -357,7 +357,7 @@ local commonButtons = import './Common.libsonnet';
   spaceButton: commonButtons.spaceButton {
     name: 'spaceButton',
     params: commonButtons.spaceButton.params + {
-      whenPreeditChanged: {
+      preediting: {
         text: '一聲',
         fontSize: fonts.systemButtonTextFontSize,
       },
@@ -368,7 +368,7 @@ local commonButtons = import './Common.libsonnet';
     name: 'enterButton',
     params: commonButtons.enterButton.params + {
       // 注音方案中，回車鍵打字時功能爲“選定”而非“确认”
-      whenPreeditChanged+: {
+      preediting+: {
         text: '選定',
       },
     },

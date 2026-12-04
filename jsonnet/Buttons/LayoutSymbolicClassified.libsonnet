@@ -46,16 +46,11 @@ local settings = import '../Settings.libsonnet';
     name: 'lockButton',
     params: {
       action: 'symbolicKeyboardLockStateToggle',
-      foregroundStyleName: [
+      foregroundStyleName: ['unlockButtonForegroundStyle'],
+      states: [
         {
-          styleName: 'unlockButtonForegroundStyle',
-          conditionKey: '$symbolicKeyboardLockState',
-          conditionValue: false,
-        },
-        {
-          styleName: 'lockButtonForegroundStyle',
-          conditionKey: '$symbolicKeyboardLockState',
-          conditionValue: true,
+          when: { symbolicKeyboardLocked: true },
+          foregroundStyle: ['lockButtonForegroundStyle'],
         },
       ],
     },

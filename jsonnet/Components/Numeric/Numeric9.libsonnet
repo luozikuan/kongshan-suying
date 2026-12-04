@@ -143,7 +143,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
           if utils.numericActionNeedSymbol(settings.keyboardLayout) then
           {
             action: utils.replaceCharacterToSymbolRecursive(button.params.action),
-            whenPreeditChanged: {
+            preediting: {
               action: button.params.action,
             },
           }

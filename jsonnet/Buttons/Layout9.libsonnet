@@ -23,7 +23,7 @@ local commonButtons = import './Common.libsonnet';
       swipeUp: { action: { symbol: '1' } },
       text: '@/.',
 
-      whenPreeditChanged: {
+      preediting: {
         text: '分词',
       }
     },

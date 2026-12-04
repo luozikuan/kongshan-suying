@@ -124,7 +124,7 @@
     uppercased: { systemImageName: 'shift.fill', },
     capsLocked: { systemImageName: { ios: 'capslock.fill', android: 'shift_lock'}, },
 
-    whenPreeditChanged: {
+    preediting: {
       action: { character: "'" },
       systemImageName: { ios: 'square.and.line.vertical.and.square', android: 'split_scene'},
       text: '分词',
@@ -139,7 +139,7 @@
       action: 'shift',
       text: null,
 
-      whenPreeditChanged: null
+      preediting: null
     },
   },
 

@@ -46,12 +46,8 @@ local settings = import '../Settings.libsonnet';
       action: 'space',
       systemImageName: { ios: 'space', android: 'space_bar'},
       center: {x: 0.5, y: 0.5},
-      notification:
-        (if settings.spaceButtonSchemaNameCenter != null then
-          ['rimeSchemaChangedNotification']
-        else []),
 
-      whenPreeditChanged: {
+      preediting: {
         text: settings.spaceButtonComposingText,
         fontSize: fonts.systemButtonTextFontSize,
 
@@ -105,20 +101,11 @@ local settings = import '../Settings.libsonnet';
         },
       ],
 
-      whenPreeditChanged: {
+      preediting: {
         text: '确认',
         backgroundStyle: 'systemButtonBackgroundStyle',
         normalColor: colors.systemButtonForegroundColor,
       },
-
-      whenReturnKeyChanged: [
-        {
-          // NOTE: 此通知仅用来更新 enterButton 的前景文字 $returnKeyType
-          //       匹配不上 returnKeyType:[] 中指定的值，就会使用默认的文字 $returnKeyType
-          returnKeyType: [1,2,3,4,5,6,7,8,9,10,11],
-          text: '$returnKeyType',
-        },
-      ],
     },
   },
 
@@ -208,11 +195,12 @@ local settings = import '../Settings.libsonnet';
       assetImageName: 'chineseState2',
       swipeUp: { action: { shortcut: '#方案切换' } },
 
-      whenRimeOptionChanged: {
-        optionName: 'ascii_mode',
-        optionValue: true,
-        assetImageName: 'englishState2'
-      },
+      states: [
+        {
+          when: { rimeOption: { name: 'ascii_mode', value: true } },
+          assetImageName: 'englishState2',
+        },
+      ],
     },
   },
 

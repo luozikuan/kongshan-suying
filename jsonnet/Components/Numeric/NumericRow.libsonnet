@@ -21,7 +21,7 @@ local keyboardLayout(isDark, keyboardType) =
     extraParam: basicStyle.hintStyleSize + { fontSize: fonts.numericButtonTextFontSize }
                 + (if utils.numericActionNeedSymbol(settings.keyboardLayout) then {
                     action: utils.replaceCharacterToSymbolRecursive(button.params.action),
-                    whenPreeditChanged: { action: button.params.action },
+                    preediting: { action: button.params.action },
                   } else {}),
   };
   [

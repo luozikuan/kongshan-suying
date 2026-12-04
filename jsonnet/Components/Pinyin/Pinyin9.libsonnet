@@ -288,5 +288,4 @@ else
     + basicStyle.newButtonAnimation()
     + newKeyLayout(isDark, isPad, isPortrait, extraParams)
     // Notifications
-    + basicStyle.rimeSchemaChangedNotification
 }

@@ -117,7 +117,7 @@ local settings = import '../Settings.libsonnet';
 
       // 使用方案中的计算器时，通常会有一个计算器前缀（或算式）在 preedit 中，
       // 此时就把小数点交给 rime 处理
-      whenPreeditChanged: { action: { character: '.' } }
+      preediting: { action: { character: '.' } }
     },
   },
 
@@ -157,7 +157,7 @@ local settings = import '../Settings.libsonnet';
     params: {
       action: { symbol: '/' },
 
-      whenPreeditChanged: {
+      preediting: {
         // 当 preedit 中有内容时，斜杠交给 Rime 处理
         action: { character: '/' },
       },

@@ -53,7 +53,7 @@ local foreground(defaults, isDark, params, override={}) =
   local overrideKind = foregroundKind(override);
   local source = if overrideKind != null then override else params;
   local kind = if overrideKind != null then overrideKind else foregroundKind(params);
-  local appearance = params + (if overrideKind != null then override else {});
+  local appearance = params + override;
   if kind == 'text' then utils.newTextStyle(defaults.text + appearance + getKeyboardActionText(source), isDark)
   else if kind == 'systemImage' then utils.newSystemImageStyle(defaults.systemImage + appearance, isDark)
   else if kind == 'assetImage' then utils.newAssetImageStyle(defaults.assetImage + appearance, isDark)
@@ -219,7 +219,6 @@ local newColorButtonForegroundStyle(isDark=false, params={}, highPriorityParams=
 // 状态参数已经合并给自定义函数。内置函数另外保留覆盖层，以判断文字与图标谁优先。
 local defaultMain(factory) = function(p)
   local make = if std.get(p, 'uppercaseFont', false) then newAlphabeticButtonUppercaseForegroundStyle
-               else if std.get(p, 'rimeEvent', false) then newAlphabeticButtonForegroundStyle
                else factory;
   make(std.get(p, 'isDark', false), std.get(p, 'baseParams', p), std.get(p, 'overrideParams', {}));
 local defaultSwipe(p) = newAlphabeticButtonAlternativeForegroundStyle(std.get(p, 'isDark', false), std.get(p, 'swipeDisplay', p));
@@ -247,9 +246,9 @@ local resolve(slot, params, isDark) =
 local resolveSwipe(slot, center, params, override, dark) =
   local position = { center: center };
   resolve(slot, (position + params + override) { swipeDisplay:: position + override }, dark);
-local resolveMain(slot, params, override, dark, upper=false, rime=false) =
+local resolveMain(slot, params, override, dark, upper=false) =
   resolve(slot, (params + override) {
-    baseParams:: params, overrideParams:: override, uppercaseFont:: upper, rimeEvent:: rime,
+    baseParams:: params, overrideParams:: override, uppercaseFont:: upper,
   }, dark);
 
 local renderBackground(value, defaults, isDark) =
@@ -485,118 +484,10 @@ local longPressGrid(name, params, isDark) =
       } + longPressItemRefs([e for row in rows for e in row if e != null], params, isDark),
     };
 
-local buildCaseOverride(name, state, button, baseParams, isDark, showUp, showDown, style, hasCustomStyle, background) =
-  local patch = std.mergePatch(style[state], std.get(std.get(baseParams, state, {}), 'style', {}));
-  if !(state in baseParams) && patch == {} then { fields: {}, refs: {} }
-  else
-    local params = std.get(baseParams, state, {});
-    local effective = baseParams + params;
-    local active = std.mergePatch(style, patch);
-    local suffix = utils.capitalize(state);
-    local inheritedForeground = std.get(std.get(button, 'uppercased', {}), 'foregroundStyle', button.foregroundStyle);
-    local foreground =
-      if inheritedForeground == null then []
-      else if std.isArray(inheritedForeground) then inheritedForeground
-      else [inheritedForeground];
-    local inheritedStyleName(baseName, uppercasedName) =
-      if state == 'capsLocked' && std.member(foreground, uppercasedName) then uppercasedName else baseName;
-    local mainStyleName = name + suffix + 'ForegroundStyle';
-    local previousMainStyle = inheritedStyleName(name + 'ForegroundStyle', name + 'UppercasedForegroundStyle');
-    local hasDisplayContent(p) = foregroundKind(p) != null;
-    local useGeneratedForeground = !std.objectHas(params, 'foregroundStyle');
-    local stateMain = resolveMain(active.foreground, baseParams, params, isDark,
-                                  upper=state == 'uppercased' && style.kind == 'alphabetic');
-    local changedByParams = hasCustomStyle && state in baseParams &&
-      resolveMain(active.foreground, baseParams, params, isDark) != resolveMain(active.foreground, baseParams, {}, isDark);
-    local replaceMain = useGeneratedForeground && std.member(foreground, previousMainStyle)
-                        && (hasDisplayContent(params) || 'foreground' in patch || changedByParams);
-    local swipeOverrides(showText, direction, center) =
-      local key = 'swipe' + direction;
-      local swipe = std.get(params, key, {});
-      local actionKey = key + 'Action';
-      local shorthandAction = utils.extractProperty(swipe, 'action');
-      local displayParams = swipe + (
-        if std.objectHas(params, actionKey) then { action: params[actionKey] } else {}
-      );
-      local styleName = generateSwipeForegroundStyleName(name, direction, suffix);
-      local previousStyle = inheritedStyleName(
-        generateSwipeForegroundStyleName(name, direction),
-        generateSwipeForegroundStyleName(name, direction, 'Uppercased')
-      );
-      local hasPreviousStyle = std.member(foreground, previousStyle);
-      local generateHint = useGeneratedForeground && showText && (key in params || (key in patch && key in baseParams))
-        && !std.objectHas(params, key + 'ForegroundStyle') && (hasDisplayContent(displayParams) || key in patch || (hasCustomStyle && foregroundKind(std.get(baseParams, key, {})) != null));
-      {
-        fields: { [if std.objectHas(shorthandAction, 'action') then actionKey]: shorthandAction.action },
-        replacements: { [if generateHint && hasPreviousStyle then previousStyle]: styleName },
-        addedStyles: if generateHint && !hasPreviousStyle then [styleName] else [],
-        references: {
-          [if generateHint then styleName]:
-            resolveSwipe(active[key], center, std.get(baseParams, key, {}), displayParams, isDark),
-        },
-      };
-    local up = swipeOverrides(showUp, 'Up', swipeUpTextCenter);
-    local down = swipeOverrides(showDown, 'Down', swipeDownTextCenter);
-    local replacements = { [if replaceMain then previousMainStyle]: mainStyleName } + up.replacements + down.replacements;
-    local addedStyles = up.addedStyles + down.addedStyles;
-    local bg = background(active.background, effective, suffix);
-    local replaceBackground = 'background' in patch || std.isFunction(active.background);
-    local overrides =
-      up.fields + down.fields
-      + {
-        [if replacements != {} || addedStyles != [] then 'foregroundStyle']:
-          replaceGivenPairs(foreground, replacements) + addedStyles,
-      }
-      + utils.extractProperties(params, [
-        'action', 'repeatAction', 'swipeUpAction', 'swipeDownAction',
-        'backgroundStyle', 'foregroundStyle', 'swipeUpForegroundStyle', 'swipeDownForegroundStyle',
-        'hintStyle', 'hintSymbolsStyle', 'hintSymbolsGridStyle', 'animation',
-      ]);
-    {
-      fields: { [if overrides != {} || replaceBackground then state]:
-        overrides + { [if replaceBackground then 'backgroundStyle']: bg.name } },
-      refs: {
-        [if replaceMain then mainStyleName]: stateMain,
-      } + up.references + down.references + (if replaceBackground then bg.refs else {}),
-    };
-
-// 每条规则描述一个独立通知；数组的顺序就是最终的注册顺序。
-local eventRules(params) =
-  local rule(suffix, p, match) = { suffix: suffix, params: p, match: match };
-  local indexed(key, suffix, match) =
-    local entries = std.get(params, key, []);
-    assert std.isArray(entries) : key + ' 必须是数组';
-    [rule(suffix + i, entries[i], match(entries[i])) for i in std.range(0, std.length(entries) - 1)];
-  (if 'whenPreeditChanged' in params then
-     [rule('PreeditChanged', params.whenPreeditChanged, { notificationType: 'preeditChanged' })]
-   else [])
-  + indexed('whenKeyboardAction', 'KeyboardAction', function(p)
-      { notificationType: 'keyboardAction' }
-      + utils.extractProperties(p, ['lockedNotificationMatchState', 'notificationKeyboardAction']))
-  + indexed('whenReturnKeyChanged', 'ReturnKeyType', function(p)
-      assert 'returnKeyType' in p : '必须提供 returnKeyType';
-      { notificationType: 'returnKeyType', returnKeyType: if std.isArray(p.returnKeyType) then p.returnKeyType else [p.returnKeyType] })
-  + (if 'whenRimeOptionChanged' in params then
-       local p = params.whenRimeOptionChanged;
-       assert 'optionName' in p && 'optionValue' in p && std.isBoolean(p.optionValue) : '必须提供 optionName 和布尔值 optionValue';
-       [rule(p.optionName + (if p.optionValue then 'On' else 'Off'), p, {
-         notificationType: 'rime', rimeNotificationType: 'optionChanged',
-         rimeOptionName: p.optionName, rimeOptionValue: p.optionValue,
-       })]
-     else [])
-  + (if 'whenRimeSchemaChanged' in params then
-       local p = params.whenRimeSchemaChanged;
-       assert 'rimeSchemaID' in p || 'rimeSchemaName' in p : '必须提供 rimeSchemaID 或 rimeSchemaName';
-       [rule('RimeSchemaChangedTo' + (if 'rimeSchemaID' in p then p.rimeSchemaID else p.rimeSchemaName), p,
-         { notificationType: 'rime', rimeNotificationType: 'schemaChanged' }
-         + utils.extractProperties(p, ['rimeSchemaID', 'rimeSchemaName']))]
-     else []);
-
 local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSetting=true, layoutStyle=null, buttonStyle={}) =
   local preset = std.get(presets, kind, baseStyle);
   local selected = if layoutStyle == null then preset else layoutStyle;
   local style = if buttonStyle == {} then selected else std.mergePatch(selected, buttonStyle);
-  local custom = layoutStyle != null || buttonStyle != {};
   local sharedBackground = kind + 'ButtonBackgroundStyle';
   local background(slot, p, suffix) =
     local customBackground = std.isFunction(slot) || slot != preset.background;
@@ -620,7 +511,7 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
   local swipeName(d, suffix='') = generateSwipeForegroundStyleName(name, d.direction, suffix);
   local swipes(p) = { [d.key + 'Action']: p[d.key].action for d in directions if d.key in p && 'action' in p[d.key] };
   local hints(suffix, p, active=style) =
-    // 常态气泡始终提供已配置的滑动文字；通知气泡沿用键帽的显示设置。
+    // 常态气泡提供已配置的滑动文字，状态气泡沿用键帽的显示设置。
     hintReferences(name + suffix, p, std.get(params, 'hintStyle', {}), isDark,
                    suffix == '' || showUp, suffix == '' || showDown, active);
 
@@ -634,7 +525,7 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
   assert toolbar || std.isString(bg) : 'backgroundStyleName 必须是字符串';
   local menu = if toolbar then { fields: {}, refs: {} } else longPress(name, params, isDark);
   local grid = if toolbar then { fields: {}, refs: {} } else longPressGrid(name, params, isDark);
-  local base = utils.extractProperties(params, ['size', 'bounds', 'action', 'repeatAction', 'notification'])
+  local base = utils.extractProperties(params, ['size', 'bounds', 'action', 'repeatAction'])
     + {
       [if !toolbar then 'backgroundStyle']: bg,
       foregroundStyle: foregroundNames + (if toolbar then [] else [swipeName(d) for d in visibleSwipes(params)]),
@@ -642,9 +533,11 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
       [if alphabetic then 'animation']: [buttonAnimationName],
     } + (if toolbar then {} else swipes(params)) + menu.fields + grid.fields;
   local legacyForeground = std.get(params, 'foregroundStyle', {});
+  local mainForeground = if toolbar then newToolbarButtonForegroundStyle(isDark, params)
+                         else resolveMain(style.foreground, params, {}, isDark);
   local baseRefs = (if toolbar then {} else std.get(params, 'backgroundStyle', {})) + {
     [if std.member(foregroundNames, mainName) then mainName]:
-      if toolbar then newToolbarButtonForegroundStyle(isDark, params) else resolveMain(style.foreground, params, {}, isDark),
+      mainForeground,
   } + (if 'foreground' in buttonStyle then std.objectRemoveKey(legacyForeground, mainName) else legacyForeground)
     + (if toolbar then {} else baseBackground.refs)
     + (if needHint then hints('', params) else {})
@@ -652,66 +545,123 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
         for d in visibleSwipes(params) if !toolbar }
     + menu.refs + grid.refs;
 
-  // 锁定态的前景层可以继承大写态已经替换的图层。
-  local caseState(state, inherited) =
-    if toolbar then { fields: {}, refs: {} }
-    else buildCaseOverride(name, state, inherited, params, isDark, showUp, showDown, style, custom, background);
-  local upper = caseState('uppercased', base);
-  local locked = caseState('capsLocked', base + upper.fields);
+  local asLayers(value) = if value == null then [] else if std.isArray(value) then value else [value];
+  local displayKeys = ['text', 'systemImageName', 'assetImageName'];
+  local inheritDisplay(previous, patch) =
+    (if foregroundKind(patch) == null then previous else utils.excludeProperties(previous, displayKeys))
+    + patch + getKeyboardActionText(patch);
+  local nativeFields = [
+    'action', 'repeatAction', 'swipeUpAction', 'swipeDownAction',
+    'backgroundStyle', 'foregroundStyle', 'swipeUpForegroundStyle', 'swipeDownForegroundStyle',
+    'hintStyle', 'hintSymbolsStyle', 'hintSymbolsGridStyle', 'animation', 'disabled', 'split',
+  ];
+  local root = {
+    node: base, params: params, style: style,
+    main: mainName, mainForeground: mainForeground, upper: false,
+    swipes: { [d.key]: swipeName(d) for d in directions },
+  };
 
-  // 事件独立编译；Rime 选项额外提供按键首次显示时的条件前景。
-  local notification(rule) =
-    local p = rule.params;
-    local suffix = rule.suffix;
+  // 每个覆盖块只输出自身的改动，生成的样式定义仍放在文件顶层。
+  local override(p, parent, suffix, uppercased=false) =
     local patch = std.get(p, 'style', {});
-    local eventStyle = std.mergePatch(style, patch);
-    local replaceBackground = 'background' in patch || std.isFunction(eventStyle.background);
-    local eventParams = params + p;
-    local eventBg = background(eventStyle.background, eventParams, suffix);
-    local eventName = name + suffix + 'Notification';
-    local eventMain = name + suffix + 'ForegroundStyle';
-    local match = rule.match;
-    local rime = match.notificationType == 'rime';
-    local option = rime && match.rimeNotificationType == 'optionChanged';
-    local visible = [d for d in directions if d.show && (d.key in p || (d.key in patch && d.key in params))];
-    local replacements = { [mainName]: eventMain } + { [swipeName(d)]: swipeName(d, suffix) for d in visible };
-    local inherited = base.foregroundStyle;
-    local layers =
-      if match.notificationType == 'keyboardAction' then
-        replaceGivenPairs(if inherited == [] || std.isString(inherited[0]) then inherited else inherited[0].styleName, replacements)
-      else if rime then replaceGivenPairs(inherited, replacements)
-      else (if custom || 'style' in p then replaceGivenPairs(foregroundNames, replacements) else [eventMain]) + [swipeName(d, suffix) for d in visible];
-    {
-      name: eventName,
-      fields: if option then {
-        foregroundStyle: [
-          { styleName: inherited, conditionKey: 'rime$' + p.optionName, conditionValue: !p.optionValue },
-          { styleName: layers, conditionKey: 'rime$' + p.optionName, conditionValue: p.optionValue },
-        ],
-      } else {},
-      refs: {
-        [eventName]: match + std.prune({
-          backgroundStyle: if replaceBackground then eventBg.name
-                           else std.get(p, 'backgroundStyle', std.get(base, 'backgroundStyle', null)),
-          foregroundStyle: layers,
-        })
-          + std.prune(swipes(p)) + utils.extractProperty(p, 'action') + utils.extractProperty(params, 'bounds')
-          + { [if needHint then 'hintStyle']: name + suffix + 'HintStyle' },
-        [eventMain]: if toolbar && !rime then foreground(foregroundDefaults(
-          colors.toolbarButtonForegroundColor, colors.toolbarButtonHighlightedForegroundColor,
-          fonts.toolbarButtonTextFontSize, fonts.toolbarButtonImageFontSize), isDark, params, p)
-          else resolveMain(eventStyle.foreground, params, p, isDark, rime=rime),
-      } + (if replaceBackground then eventBg.refs else {})
-        + { [swipeName(d, suffix)]: resolveSwipe(eventStyle[d.key], d.center, std.get(params, d.key, {}), std.get(p, d.key, {}), isDark)
-            for d in visible }
-        + (if needHint then hints(suffix, eventParams, eventStyle) else {}),
+    local active = std.mergePatch(parent.style, patch);
+    local effective = inheritDisplay(parent.params, p);
+    local foreground = asLayers(parent.node.foregroundStyle);
+    local autoForeground = !std.objectHas(p, 'foregroundStyle');
+    local upper = parent.upper || (alphabetic && uppercased && foregroundKind(p) != null);
+    local main = name + suffix + 'ForegroundStyle';
+    local rendered =
+      if toolbar then newToolbarButtonForegroundStyle(isDark, effective)
+      else resolveMain(active.foreground, parent.params, p, isDark, upper=upper);
+    local replaceMain = autoForeground && std.member(foreground, parent.main)
+      && rendered != parent.mainForeground;
+    local swipe(d) =
+      local actionKey = d.key + 'Action';
+      local previous = std.get(parent.params, d.key, {});
+      local shorthand = std.get(p, d.key, {});
+      local direct = utils.extractProperty(p, actionKey);
+      local action = std.get(direct, actionKey, std.get(shorthand, 'action', null));
+      local actionField = { [if actionKey in direct || 'action' in shorthand then actionKey]: action };
+      local display = shorthand + { [if actionKey in actionField then 'action']: action };
+      local merged = inheritDisplay(previous, display);
+      local oldName = parent.swipes[d.key];
+      local newName = swipeName(d, suffix);
+      local generate = autoForeground && d.show && !toolbar && (d.key in p || d.key in patch)
+        && (foregroundKind(merged) != null || d.key in patch)
+        && (d.key in p || d.key in parent.params);
+      {
+        field: actionField,
+        params: { [if d.key in p || actionKey in p then d.key]: merged },
+        name: if generate then newName else oldName,
+        substitutions: { [if generate && std.member(foreground, oldName) then oldName]: newName },
+        added: if generate && !std.member(foreground, oldName) then [newName] else [],
+        refs: { [if generate then newName]: resolveSwipe(active[d.key], d.center, previous, merged, isDark) },
+      };
+    local up = swipe(directions[0]);
+    local down = swipe(directions[1]);
+    local replacements = { [if replaceMain then parent.main]: main } + up.substitutions + down.substitutions;
+    local added = up.added + down.added;
+    local visualChange = replaceMain || up.refs != {} || down.refs != {};
+    local hintParams = effective + up.params + down.params;
+    local hasHint = needHint && std.get(parent.node, 'hintStyle', null) != null
+      && !std.objectHas(p, 'hintStyle') && visualChange;
+    local replaceBackground = !std.objectHas(p, 'backgroundStyle')
+      && ('background' in patch || 'backgroundStyleName' in p || (std.isFunction(active.background) && p != {}));
+    local bg = background(active.background, hintParams, suffix);
+    local fields = up.field + down.field + {
+      [if replacements != {} || added != [] then 'foregroundStyle']: replaceGivenPairs(foreground, replacements) + added,
+      [if replaceBackground then 'backgroundStyle']: bg.name,
+      [if hasHint then 'hintStyle']: name + suffix + 'HintStyle',
+    } + utils.extractProperties(p, nativeFields);
+    local context = {
+      node: parent.node + fields, params: hintParams, style: active, upper: upper,
+      main: if replaceMain then main else parent.main,
+      mainForeground: if replaceMain then rendered else parent.mainForeground,
+      swipes: { swipeUp: up.name, swipeDown: down.name },
     };
-  local events = [notification(rule) for rule in eventRules(params)];
-  local button = base + upper.fields + locked.fields
-    + std.foldl(function(fields, event) fields + event.fields, events, {})
-    + { [if events != [] then 'notification']: std.get(base, 'notification', []) + [e.name for e in events] };
-  { [name]: button } + baseRefs + upper.refs + locked.refs
-    + std.foldl(function(refs, event) refs + event.refs, events, {});
+    {
+      fields: fields,
+      refs: { [if replaceMain then main]: rendered } + up.refs + down.refs
+            + (if replaceBackground then bg.refs else {})
+            + (if hasHint then hints(suffix, hintParams, active) else {}),
+      context: context,
+    };
+
+  local caseOverrides(p, parent, suffix, useStyleDefaults=false) =
+    local child(key, inherited) =
+      local args = std.get(p, key, null);
+      local patch = std.get(parent.style, key, {});
+      if args == null && (!useStyleDefaults || std.objectHas(p, key) || patch == {}) then
+        { fields: {}, refs: {}, context: inherited }
+      else
+        local explicit = if args == null then {} else args;
+        override(explicit + { style: std.mergePatch(patch, std.get(explicit, 'style', {})) },
+                 inherited, suffix + utils.capitalize(key), uppercased=key == 'uppercased');
+    local upper = child('uppercased', parent);
+    local locked = child('capsLocked', upper.context);
+    local editing = child('preediting', parent);
+    {
+      fields: {
+        [if upper.fields != {} then 'uppercased']: upper.fields,
+        [if locked.fields != {} then 'capsLocked']: locked.fields,
+        [if editing.fields != {} then 'preediting']: editing.fields,
+      },
+      refs: upper.refs + locked.refs + editing.refs,
+    };
+
+  local baseCases = caseOverrides(params, root, '', useStyleDefaults=true);
+  local entries = std.get(params, 'states', []);
+  local states = [
+    local entry = entries[i];
+    assert std.isObject(std.get(entry, 'when', null)) : 'states 中的每条规则必须提供 when 对象';
+    local suffix = 'State' + i;
+    local condition = override(std.objectRemoveKey(entry, 'when'), root, suffix);
+    local cases = caseOverrides(entry, condition.context, suffix);
+    { fields: { when: entry.when } + condition.fields + cases.fields, refs: condition.refs + cases.refs }
+    for i in std.range(0, std.length(entries) - 1)
+  ];
+  { [name]: base + baseCases.fields + { [if states != [] then 'states']: [s.fields for s in states] } }
+  + baseRefs + baseCases.refs + std.foldl(function(acc, state) acc + state.refs, states, {});
 
 local newToolbarButton(name, isDark=false, params={}) =
   buildButton(name, 'toolbar', isDark, params);
@@ -757,15 +707,7 @@ local newSpaceButtonForegroundStyle(params, schemaNameText, isDark=false) =
     if needCornerSchemaName then {
       foregroundStyleName: spaceButtonForegroundStyle,
 
-      foregroundStyle: {
-        [spaceButtonRimeSchemaForegroundStyleName]: utils.newTextStyle({
-          text: schemaNameText,
-          fontSize: fonts.alternativeTextFontSize,
-          center: settings.spaceButtonSchemaNameCenter,
-          normalColor: colors.alternativeForegroundColor,
-          highlightColor: colors.alternativeHighlightedForegroundColor,
-        }, isDark),
-      },
+      foregroundStyle: newSpaceButtonRimeSchemaForegroundStyle(schemaNameText, isDark),
     }
     else if showSchemaName then {
       text: schemaNameText,
@@ -774,15 +716,6 @@ local newSpaceButtonForegroundStyle(params, schemaNameText, isDark=false) =
     }
     else {});
 
-local rimeSchemaChangedNotification =
-  {
-    [if settings.spaceButtonSchemaNameCenter != null then 'rimeSchemaChangedNotification']: {
-      notificationType: 'rime',
-      rimeNotificationType: 'schemaChanged',
-      backgroundStyle: alphabeticButtonBackgroundStyleName,
-      foregroundStyle: spaceButtonForegroundStyle,
-    },
-  };
 
 {
   baseStyle: baseStyle,
@@ -839,6 +772,4 @@ local rimeSchemaChangedNotification =
   newClassifiedCollection: newClassifiedCollection,
   newSubClassifiedCollection: newSubClassifiedCollection,
 
-  // notification
-  rimeSchemaChangedNotification: rimeSchemaChangedNotification,
 }

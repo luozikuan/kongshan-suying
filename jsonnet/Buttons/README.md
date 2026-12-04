@@ -214,168 +214,50 @@ moneyButton: {
 },
 ```
 
-### whenPreeditChanged 当预编辑文本变化时的配置
-`whenPreeditChanged` 可以用来配置按键在有预编辑文本时的显示和行为，例如左下角的 123 按键，没打字时功能为切换数字键盘，有预编辑文本时功能为分词键，写法如下：
+### preediting 和 states
+
+`preediting` 在 RIME 里有未上屏编码时生效。把它写在按键的 `params` 里，例如让数字键在输入中变成分词键：
 
 ```jsonnet
-numericButton: {
-  name: 'numericButton',
-  params: {
-    action: { keyboardType: 'numeric' },
-    text: '123',
-
-    whenPreeditChanged: {
-      action: { character: "'" },  # 假设分词键是单引号
-      text: '分词',
-    },
-  },
-},
-```
-因为不想使用推导出的 `'` 作为按键显示，所以手动指定了 `text` 为“分词”。
-
-### whenKeyboardAction 当监听到某个键盘动作时的配置
-`whenKeyboardAction` 可以用来配置按键在监听到某个键盘动作时，当前按键应该变成什么样子。举例来说，如果空格左边放一个功能键，功能为“全选”，当执行“全选”后，想让该按键变成“剪切”，这样就可以双击此按钮来实现“全选”加“剪切”，配置可以这样写：
-
-```jsonnet
-functionButton: {
-  name: 'functionButton',
-  params: {
-    action: { shortcut: '#selectText' },
-    systemImageName: { ios: 'selection.pin.in.out', android: 'select_all'},
-
-    whenKeyboardAction: [
-      {
-        notificationKeyboardAction: {
-          shortcut: '#selectText'
-        },
-        action: { shortcut: '#cut' },
-        systemImageName: { ios: 'scissors', android: 'content_cut'},
-      },
-    ],
-  },
-},
-```
-上面的配置表示，当监听到“全选”动作时，按键变成“剪切”功能，并且图标变成剪刀图标。当“剪切”动作执行后，按键会自动恢复回“全选”功能。
-
-如果想让按键在监听到某个动作后变成另一个动作，并且锁定这个新动作，可以添加 `lockedNotificationMatchState: true` 属性，例如：
-
-```jsonnet
-functionButton: {
-  name: 'functionButton',
-  params: {
-    action: { shortcut: '#selectText' },
-    systemImageName: { ios: 'selection.pin.in.out', android: 'select_all'},
-
-    whenKeyboardAction: [
-      {
-        notificationKeyboardAction: {
-          shortcut: '#selectText'
-        },
-        action: { shortcut: '#cut' },
-        systemImageName: { ios: 'scissors', android: 'content_cut'},
-
-        # 变成剪切后就一直是剪切，不会自动恢复回全选
-        lockedNotificationMatchState: true,
-      },
-    ],
+params: {
+  action: { keyboardType: 'numeric' },
+  text: '123',
+  preediting: {
+    action: { character: "'" },
+    text: '分词',
   },
 },
 ```
 
-### whenRimeOptionChanged 当 Rime 选项打开或关闭时的配置
-
-注意：应该将 rime option 的默认值相关的配置放在 params 中，将 option 变化后的相关配置放在 params.whenRimeOptionChanged 中。
-
-以字母键 b 为例，如果我们想让它在中文模式下显示为大写，英文模式下显示为小写，则可以写出如下配置：
+`states` 使用[元书的原生条件](https://ihsiao.com/apps/hamster/v3/docs/guides/skins/v2/states/)。
+每项必须有一个 `when` 对象，匹配项按列表顺序覆盖。以下配置同时修改英文模式下的文字和上滑动作，并给该模式下的大写态单独指定文案：
 
 ```jsonnet
-bButton: {
-  name: 'bButton',
-  params: {
-    action: { character: 'b' },
-    text: 'B',
-
-    whenRimeOptionChanged: {
-      optionName: 'ascii_mode',
-      optionValue: true,
-      text: 'b',
-    },
-  },
-},
-```
-ascii_mode 默认是关闭(false)，手动切换后变为 true。上面的 params 配置表示，当 ascii_mode 关闭时（即中文模式），显示为大写 B；whenRimeOptionChanged 中的配置表示，当 ascii_mode 打开时（即英文模式），将 text 设置为小写 b。
-
-whenRimeOptionChanged 还可以对 swipeUp / swipeDown 等进行重新配置，例如逗号键，在中文模式和英文模式下，显示有差异，如做如下配置：
-
-```jsonnet
-commaButton: {
-  name: 'commaButton',
-  params: {
-    action: { character: ',', },
-    text: '，',
-    center: { y: 0.52 },
-
-    swipeUp: {
+params: {
+  action: { character: ',' },
+  text: '，',
+  swipeUp: { action: { character: '.' }, text: '。' },
+  states: [
+    {
+      when: { rimeOption: { name: 'ascii_mode', value: true } },
       action: { character: '.' },
-      text: '。',
-      center: { y: 0.3 }
+      text: '.',
+      swipeUp: { action: { character: ',' }, text: ',' },
+      uppercased: { text: '·', swipeDownAction: null },
     },
-
-    whenRimeOptionChanged: {
-      optionName: 'ascii_mode',
-      optionValue: true,
-      text: ',', center: { y: 0.48 },
-      swipeUp: { text: '.', center: { y: 0.28 } },
-    }
-  },
-},
-```
-解释：whenRimeOptionChanged 中的配置会覆盖默认的 action 和 swipeUp 配置，从而在中文模式下显示中文逗号和句号，而在 rime option ascii_mode 变为 true 时（英文模式下）会由 whenRimeOptionChanged 中指定的内容更改为显示英文逗号和句号。
-
-如果有需要，也可以在 whenRimeOptionChanged 中对 action / swipeUp.action / swipeDown.action 进行重新配置。比如，如果想让逗号键在中文模式上滑输入句号，但在英文模式下直接输入句号，上滑输入逗号，则可以这样写：
-
-```jsonnet
-commaButton: {
-  name: 'commaButton',
-  params: {
-    # 中文模式输入为逗号
-    action: { character: ',', },
-    text: '，',
-    center: { y: 0.52 },
-
-    # 中文模式上滑输入句号
-    swipeUp: {
-      action: { character: '.' },
-      text: '。',
-      center: { y: 0.3 }
-    },
-
-    whenRimeOptionChanged: {
-      # 英文模式下
-      optionName: 'ascii_mode',
-      optionValue: true,
-
-      # 英文模式输入为句号
-      action: { character: '.', },
-      text: '.', center: { y: 0.48 },
-
-      # 英文模式上滑输入逗号
-      swipeUp: {
-        action: { character: ',', },
-        text: ',',
-        center: { y: 0.28 }
-      },
-    }
-  },
+  ],
 },
 ```
 
+各覆盖块仍支持 `text`、`systemImageName`、`assetImageName`、`swipeUp`、`swipeDown` 和 `style`。
+
+用 `when: { lastAction: { shortcut: '#copy' } }` 匹配上一按键动作。用 `when.skinState` 与 `setSkinState` 或 `toggleSkinState` 实现持续切换。`when` 中的动作按元书实际收到的值填写，例如英文独立键盘会把普通的 `character` 按键动作转换成 `symbol`。
 
 ## 给单个按键设置样式
 
 布局的 `style` 可以填 `'alphabetic'`（默认）、`'system'`、`'color'`，也可以填从
 `BasicStyle.libsonnet` 导出的 `baseStyle`、`alphabeticStyle`、`systemStyle`、`colorStyle` 派生的对象。
-浮动面板继续用 `'floating'`。覆盖顺序为布局样式 → 按键的 `style` → 当前状态或事件的 `style`。
+浮动面板继续用 `'floating'`。覆盖顺序为布局样式 → 按键的 `style` → 当前状态块的 `style`。
 
 例如，在 `Components/Pinyin/Pinyin26.libsonnet` 的 `keyboardLayout` 中，
 在现有的 `letter(button)` 定义之后增加：
@@ -395,7 +277,7 @@ letter(buttons.jButton) { style: homeKeyStyle },
 
 `background` 和 `foreground` 都可以是样式对象或 `function(p)`。
 常态函数收到当前布局处理后的按键参数，包括 `extraParam` 和计算出的 `size`。
-大小写和事件函数收到叠加当前状态后的参数。函数也可以用 `p.isDark` 选择深浅色资源。
+状态样式函数收到叠加当前状态后的参数。函数也可以用 `p.isDark` 选择深浅色资源。
 `swipeUp` 和 `swipeDown` 的函数收到对应方向的参数，例如 `p.action.symbol`。
 要单独修改大写或锁定态，可以在样式集中写 `uppercased: { foreground: ... }` 或
 `capsLocked: { background: ... }`。按键动作仍写在 `params` 及其状态节点中。
@@ -412,13 +294,13 @@ local keyImage(id) = {
 ```
 
 在原有的 `spaceButton` 对象上叠加以下配置。`style` 与 `name`、`params` 同级，
-事件的 `style` 则位于 `params.whenPreeditChanged` 内。下面的 `+:` 保留原有事件动作和滑动配置：
+输入中的 `style` 位于 `params.preediting` 内。下面的 `+:` 保留原有输入中动作和滑动配置：
 
 ```jsonnet
 {
   style: { foreground: keyImage('spaceIdle') },
   params+: {
-    whenPreeditChanged+: {
+    preediting+: {
       style: { foreground: keyImage('spaceComposing') },
     },
   },

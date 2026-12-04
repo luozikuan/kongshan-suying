@@ -44,7 +44,8 @@ local keySoundConfig = {
 };
 
 local config = {
-  author: '罗滋宽'
+  author: '罗滋宽',
+  schemaVersion: 2,
 } + {
   [name]: {
     phone: {

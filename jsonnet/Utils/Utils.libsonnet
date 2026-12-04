@@ -189,7 +189,7 @@ local newForegroundStyle(styleName='foregroundStyle', style) = { [styleName]: st
 local newAnimation(animation) = { animation: animation };
 
 // 递归地将所有键名 character 替换为 symbol
-local replaceCharacterToSymbolRecursive(params) =
+local replaceCharacterToSymbolRecursive(params, preserveWhen=false) =
   if std.isObject(params) then
     std.foldl(
       function(acc, key)
@@ -197,13 +197,14 @@ local replaceCharacterToSymbolRecursive(params) =
             if key == 'character' then
               { symbol: params[key] }
             else
-              { [key]: replaceCharacterToSymbolRecursive(params[key]), }
+              { [key]: if preserveWhen && key == 'when' then params[key]
+                     else replaceCharacterToSymbolRecursive(params[key], preserveWhen), }
        ),
       std.objectFields(params),
       {},
     )
   else if std.isArray(params) then
-    std.map(replaceCharacterToSymbolRecursive, params)
+    std.map(function(item) replaceCharacterToSymbolRecursive(item, preserveWhen), params)
   else
     params;
 
@@ -252,7 +253,7 @@ local normalizeCenter(center) = {
 //    处理方式为 params = std.objectRemoveKey(params + std.get(params, 'OnAlphabetic', default={}), 'OnAlphabetic') 的内容
 local processButtonParams(isAlphabetic, params) =
   if isAlphabetic then
-    local paramsWithSymbol = replaceCharacterToSymbolRecursive(params);
+    local paramsWithSymbol = replaceCharacterToSymbolRecursive(params, preserveWhen=true);
     std.mergePatch(paramsWithSymbol, std.get(paramsWithSymbol, 'OnAlphabetic', default={}))
   else
     params;
