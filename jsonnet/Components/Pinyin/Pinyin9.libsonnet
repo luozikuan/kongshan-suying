@@ -1,3 +1,4 @@
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local fonts = import '../../Constants/Fonts.libsonnet';
 local pinyin9Buttons = import '../../Buttons/Layout9.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
@@ -40,15 +41,32 @@ local halfVStackStyle = {
   },
 };
 
+local t9Cell(button) = {
+  Cell: button {
+    params: basicStyle.textCenterWhenShowSwipeText + {
+      fontSize: fonts.t9ButtonTextFontSize,
+    } + button.params + (if settings.uppercaseForChinese then {
+      text: std.asciiUpper(button.params.text),
+    } else {}),
+  },
+  style: basicStyle.alphabeticStyle,
+  extraParam: { needHint: false },
+};
+
 // 9 键布局
-local t9KeyboardLayout = {
+local t9KeyboardLayout(isDark) = {
   keyboardLayout: [
     {
       VStack: {
         style: narrowVStackStyle.name,
         subviews: [
           { Cell: pinyin9Buttons.t9SymbolsCollection.name, },
-          { Cell: commonButtons.numericButton.name, },
+          {
+            Cell: commonButtons.numericButton {
+              params: { size: { height: '1/4' } } + super.params,
+            },
+            style: basicStyle.systemStyle,
+          },
         ],
       },
     },
@@ -58,36 +76,48 @@ local t9KeyboardLayout = {
           {
             HStack: {
               subviews: [
-                { Cell: pinyin9Buttons.t9OneButton.name, },
-                { Cell: pinyin9Buttons.t9TwoButton.name, },
-                { Cell: pinyin9Buttons.t9ThreeButton.name, },
+                t9Cell(pinyin9Buttons.t9OneButton),
+                t9Cell(pinyin9Buttons.t9TwoButton),
+                t9Cell(pinyin9Buttons.t9ThreeButton),
               ],
             },
           },
           {
             HStack: {
               subviews: [
-                { Cell: pinyin9Buttons.t9FourButton.name, },
-                { Cell: pinyin9Buttons.t9FiveButton.name, },
-                { Cell: pinyin9Buttons.t9SixButton.name, },
+                t9Cell(pinyin9Buttons.t9FourButton),
+                t9Cell(pinyin9Buttons.t9FiveButton),
+                t9Cell(pinyin9Buttons.t9SixButton),
               ],
             },
           },
           {
             HStack: {
               subviews: [
-                { Cell: pinyin9Buttons.t9SevenButton.name, },
-                { Cell: pinyin9Buttons.t9EightButton.name, },
-                { Cell: pinyin9Buttons.t9NineButton.name, },
+                t9Cell(pinyin9Buttons.t9SevenButton),
+                t9Cell(pinyin9Buttons.t9EightButton),
+                t9Cell(pinyin9Buttons.t9NineButton),
               ],
             },
           },
           {
             HStack: {
               subviews: [
-                { Cell: cursorOrGlobeButton.name, },
-                { Cell: pinyin9Buttons.spaceButton.name, },
-                { Cell: commonButtons.alphabeticButton.name, },
+                {
+                  Cell: cursorOrGlobeButton { params+: { size: { width: { percentage: 0.2 } } } },
+                  style: basicStyle.systemStyle,
+                },
+                {
+                  Cell: pinyin9Buttons.spaceButton {
+                    params: basicStyle.newSpaceButtonForegroundStyle(super.params, '$rimeSchemaName', isDark),
+                  },
+                  style: basicStyle.alphabeticStyle,
+                  extraParam: { needHint: false },
+                },
+                {
+                  Cell: commonButtons.alphabeticButton { params+: { size: { width: { percentage: 0.2 } } } },
+                  style: basicStyle.systemStyle,
+                },
               ],
             },
           },
@@ -98,18 +128,24 @@ local t9KeyboardLayout = {
       VStack: {
         style: narrowVStackStyle.name,
         subviews: [
-          { Cell: commonButtons.backspaceButton.name, },
-          { Cell: commonButtons.clearPreeditButton.name, },
-          { Cell: commonButtons.enterButton.name, },
+          { Cell: commonButtons.backspaceButton, style: basicStyle.systemStyle },
+          { Cell: commonButtons.clearPreeditButton, style: basicStyle.systemStyle },
+          {
+            Cell: commonButtons.enterButton {
+              params: { size: { height: '2/4' } } + super.params,
+            },
+            style: basicStyle.colorStyle,
+          },
         ],
       },
     },
   ],
 };
 
-local totalKeyboardLayout(isPortrait=false) =
+local totalKeyboardLayout(isDark, isPortrait) =
+  local layout = t9KeyboardLayout(isDark);
   if isPortrait then
-    t9KeyboardLayout
+    layout
   else {
     keyboardLayout: [
       // 候选字区
@@ -148,7 +184,7 @@ local totalKeyboardLayout(isPortrait=false) =
       {
         VStack: {
           style: halfVStackStyle.name,
-          subviews: t9KeyboardLayout.keyboardLayout,
+          subviews: layout.keyboardLayout,
         }
       },
     ]
@@ -162,8 +198,6 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
 
-  + totalKeyboardLayout(isPortrait)
-
   + {
     [pinyin9Buttons.t9SymbolsCollection.name]:
       utils.newBackgroundStyle(style=basicStyle.systemButtonBackgroundStyleName)
@@ -174,83 +208,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
       + pinyin9Buttons.t9CandidatesCollection.params + extraParams,
   }
 
-  // t9 Buttons
-  + std.foldl(
-    function(acc, button) acc +
-      basicStyle.newAlphabeticButton(
-        button.name,
-        isDark,
-        basicStyle.textCenterWhenShowSwipeText + {
-          fontSize: fonts.t9ButtonTextFontSize,
-        } + button.params + (
-          if settings.uppercaseForChinese then
-            { text: std.asciiUpper(button.params.text) }
-          else {}
-        ),
-        needHint=false,
-        style=std.get(button, 'style', {}),
-      ),
-    pinyin9Buttons.t9Buttons,
-    {})
-
-  + basicStyle.newSystemButton(
-    commonButtons.numericButton.name,
-    isDark,
-    {
-      size: { height: '1/4' },
-    } + commonButtons.numericButton.params,
-    style=std.get(commonButtons.numericButton, 'style', {}),
-  )
-
-  + basicStyle.newSystemButton(
-    cursorOrGlobeButton.name,
-    isDark,
-    cursorOrGlobeButton.params +
-    {
-      size: { width: { percentage: 0.2 } },
-    },
-    style=std.get(cursorOrGlobeButton, 'style', {}),
-  )
-
-  + basicStyle.newAlphabeticButton(
-    pinyin9Buttons.spaceButton.name,
-    isDark,
-    basicStyle.newSpaceButtonForegroundStyle(pinyin9Buttons.spaceButton.params, '$rimeSchemaName', isDark),
-    needHint=false,
-    style=std.get(pinyin9Buttons.spaceButton, 'style', {}),
-  )
-
-  + basicStyle.newSystemButton(
-    commonButtons.alphabeticButton.name,
-    isDark, commonButtons.alphabeticButton.params +
-    {
-      size: { width: { percentage: 0.2 } },
-    },
-    style=std.get(commonButtons.alphabeticButton, 'style', {}),
-  )
-
-  + basicStyle.newSystemButton(
-    commonButtons.backspaceButton.name,
-    isDark,
-    commonButtons.backspaceButton.params,
-    style=std.get(commonButtons.backspaceButton, 'style', {}),
-  )
-
-  + basicStyle.newSystemButton(
-    commonButtons.clearPreeditButton.name,
-    isDark,
-    commonButtons.clearPreeditButton.params,
-    style=std.get(commonButtons.clearPreeditButton, 'style', {}),
-  )
-
-  + basicStyle.newColorButton(
-    commonButtons.enterButton.name,
-    isDark,
-    {
-      size: { height: '2/4' },
-    } + commonButtons.enterButton.params,
-    style=std.get(commonButtons.enterButton, 'style', {}),
-  );
+  + keyboardLayoutBuilder.newStackedLayout(totalKeyboardLayout(isDark, isPortrait).keyboardLayout, isDark);
 
 local backgroundInsets(isPad=false) = if !isPad then
 {

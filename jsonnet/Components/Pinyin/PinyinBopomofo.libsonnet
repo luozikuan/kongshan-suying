@@ -1,4 +1,4 @@
-local rowLayout = import '../../Styles/RowLayout.libsonnet';
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local buttons = import '../../Buttons/LayoutBopomofo.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
 local basicStyle = import '../../Styles/BasicStyle.libsonnet';
@@ -68,22 +68,22 @@ local keyboardLayout(isDark) =
         letter(buttons.bpmfCommaButton),
         letter(buttons.bpmfPeriodButton),
         letter(buttons.bpmfSlashButton),
-        { Cell: commonButtons.backspaceButton, weight: 3, style: 'system' },
+        { Cell: commonButtons.backspaceButton, weight: 3, style: basicStyle.systemStyle },
       ],
     } },
     { HStack: {
-      subviews: rowLayout.bottomLeftButtons(commonButtons.numericButton) + [
+      subviews: keyboardLayoutBuilder.bottomLeftButtons(commonButtons.numericButton) + [
         {
           Cell: buttons.commaButton,
-          extraParam: rowLayout.width({ percentage: 0.1 }) + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
+          extraParam: { size: { width: { percentage: 0.1 } } } + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
         },
-        rowLayout.space(buttons.spaceButton, '$rimeSchemaName', isDark),
+        keyboardLayoutBuilder.space(buttons.spaceButton, '$rimeSchemaName', isDark),
         {
           Cell: commonButtons.alphabeticButton,
-          style: 'system',
-          extraParam: rowLayout.width({ percentage: 0.1 }),
+          style: basicStyle.systemStyle,
+          extraParam: { size: { width: { percentage: 0.1 } } },
         },
-        { Cell: buttons.enterButton, style: 'color', extraParam: rowLayout.width({ percentage: 0.22 }) },
+        { Cell: buttons.enterButton, style: basicStyle.colorStyle, extraParam: { size: { width: { percentage: 0.22 } } } },
       ],
     } },
   ];
@@ -95,7 +95,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, needSplit=false) 
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout(isDark), isDark, needSplit=needSplit);
+  + keyboardLayoutBuilder.newRowLayout(keyboardLayout(isDark), isDark, needSplit=needSplit);
 
 local backgroundInsets(isPad=false) = if !isPad then
 {

@@ -223,19 +223,20 @@ local defaultMain(factory) = function(p)
   make(std.get(p, 'isDark', false), std.get(p, 'baseParams', p), std.get(p, 'overrideParams', {}));
 local defaultSwipe(p) = newAlphabeticButtonAlternativeForegroundStyle(std.get(p, 'isDark', false), std.get(p, 'swipeDisplay', p));
 local baseStyle = {
-  kind: 'alphabetic',
   foreground: defaultMain(newAlphabeticButtonForegroundStyle),
   background: geometry(colors.standardButtonBackgroundColor, colors.standardButtonHighlightedBackgroundColor),
   swipeUp: defaultSwipe, swipeDown: defaultSwipe,
   uppercased: {}, capsLocked: {},
 };
-local alphabeticStyle = baseStyle;
+local alphabeticStyle = baseStyle + { backgroundStyleName: alphabeticButtonBackgroundStyleName };
 local systemStyle = std.mergePatch(baseStyle, {
-  kind: 'system', foreground: defaultMain(newSystemButtonForegroundStyle),
+  backgroundStyleName: systemButtonBackgroundStyleName,
+  foreground: defaultMain(newSystemButtonForegroundStyle),
   background: { normalColor: colors.systemButtonBackgroundColor, highlightColor: colors.systemButtonHighlightedBackgroundColor },
 });
 local colorStyle = std.mergePatch(baseStyle, {
-  kind: 'color', foreground: defaultMain(newColorButtonForegroundStyle),
+  backgroundStyleName: colorButtonBackgroundStyleName,
+  foreground: defaultMain(newColorButtonForegroundStyle),
   background: { normalColor: colors.colorButtonBackgroundColor, highlightColor: colors.colorButtonHighlightedBackgroundColor },
 });
 local presets = { alphabetic: alphabeticStyle, system: systemStyle, color: colorStyle };
@@ -259,7 +260,7 @@ local sharedBackground(style, params, isDark) =
   assert 'insets' in params : '必须提供 insets 参数';
   // 动态背景在具体按键上求值，共享节点提供当前设备及方向的默认边距。
   local slot = if std.isFunction(style.background) then {} else style.background;
-  { [style.kind + 'ButtonBackgroundStyle']: renderBackground(slot + params, {}, isDark) };
+  { [style.backgroundStyleName]: renderBackground(slot + params, {}, isDark) };
 local newAlphabeticButtonBackgroundStyle(isDark=false, params={}) = sharedBackground(alphabeticStyle, params, isDark);
 local newSystemButtonBackgroundStyle(isDark=false, params={}) = sharedBackground(systemStyle, params, isDark);
 local newColorButtonBackgroundStyle(isDark=false, params={}) = sharedBackground(colorStyle, params, isDark);
@@ -488,7 +489,7 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
   local preset = std.get(presets, kind, baseStyle);
   local selected = if layoutStyle == null then preset else layoutStyle;
   local style = if buttonStyle == {} then selected else std.mergePatch(selected, buttonStyle);
-  local sharedBackground = kind + 'ButtonBackgroundStyle';
+  local sharedBackground = std.get(preset, 'backgroundStyleName', kind + 'ButtonBackgroundStyle');
   local background(slot, p, suffix) =
     local customBackground = std.isFunction(slot) || slot != preset.background;
     local id = if customBackground then name + suffix + 'BackgroundStyle'
@@ -723,11 +724,24 @@ local newSpaceButtonForegroundStyle(params, schemaNameText, isDark=false) =
   } else {});
 
 
+local rowStyle(kind) = presets[kind] + {
+  renderButton(name, isDark, params, needHint, swipeTextFollowSetting, buttonStyle)::
+    buildButton(name, kind, isDark, params,
+      needHint=kind == 'alphabetic' && needHint,
+      swipeTextFollowSetting=swipeTextFollowSetting,
+      layoutStyle=self,
+      buttonStyle=buttonStyle),
+};
+
 {
   baseStyle: baseStyle,
-  alphabeticStyle: alphabeticStyle,
-  systemStyle: systemStyle,
-  colorStyle: colorStyle,
+  alphabeticStyle: rowStyle('alphabetic'),
+  systemStyle: rowStyle('system'),
+  colorStyle: rowStyle('color'),
+  floatingStyle: {
+    renderButton(name, isDark, params, needHint, swipeTextFollowSetting, buttonStyle)::
+      newFloatingKeyboardButton(name, isDark, params),
+  },
   buildButton: buildButton,
   getKeyboardActionText: getKeyboardActionText,
   keyboardBackgroundStyleName: keyboardBackgroundStyleName,

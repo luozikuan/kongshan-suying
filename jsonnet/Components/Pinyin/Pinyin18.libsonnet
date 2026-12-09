@@ -1,4 +1,4 @@
-local rowLayout = import '../../Styles/RowLayout.libsonnet';
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local buttons = import '../../Buttons/Layout18.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
 local settings = import '../../Settings.libsonnet';
@@ -38,28 +38,28 @@ local keyboardLayout(isDark) =
     } },
     { HStack: {
       subviews: [
-        { Cell: commonButtons.shiftButton, style: 'system' },
+        { Cell: commonButtons.shiftButton, style: basicStyle.systemStyle },
         letter(buttons.zButton),
         letter(buttons.xButton),
         letter(buttons.vButton),
         letter(buttons.bButton),
         letter(buttons.mButton),
-        { Cell: commonButtons.backspaceButton, style: 'system' },
+        { Cell: commonButtons.backspaceButton, style: basicStyle.systemStyle },
       ],
     } },
     { HStack: {
-      subviews: rowLayout.bottomLeftButtons(commonButtons.numericButton) + [
+      subviews: keyboardLayoutBuilder.bottomLeftButtons(commonButtons.numericButton) + [
         {
           Cell: commonButtons.commaButton,
-          extraParam: rowLayout.width({ percentage: 0.12 }) + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
+          extraParam: { size: { width: { percentage: 0.12 } } } + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
         },
-        rowLayout.space(commonButtons.spaceButton, '$rimeSchemaName', isDark),
+        keyboardLayoutBuilder.space(commonButtons.spaceButton, '$rimeSchemaName', isDark),
         {
           Cell: commonButtons.alphabeticButton,
-          style: 'system',
-          extraParam: rowLayout.width({ percentage: 0.12 }),
+          style: basicStyle.systemStyle,
+          extraParam: { size: { width: { percentage: 0.12 } } },
         },
-        { Cell: commonButtons.enterButton, style: 'color', extraParam: rowLayout.width({ percentage: 0.22 }) },
+        { Cell: commonButtons.enterButton, style: basicStyle.colorStyle, extraParam: { size: { width: { percentage: 0.22 } } } },
       ],
     } },
   ];
@@ -71,7 +71,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, needSplit=false) 
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout(isDark), isDark, needSplit=needSplit);
+  + keyboardLayoutBuilder.newRowLayout(keyboardLayout(isDark), isDark, needSplit=needSplit);
 
 {
   new(isDark, isPad, isPortrait):

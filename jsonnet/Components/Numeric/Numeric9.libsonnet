@@ -1,3 +1,4 @@
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local numeric9Buttons = import '../../Buttons/LayoutNumeric.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
 local fonts = import '../../Constants/Fonts.libsonnet';
@@ -6,6 +7,18 @@ local preedit = import '../Preedit.libsonnet';
 local toolbar = import '../Toolbar.libsonnet';
 local utils = import '../../Utils/Utils.libsonnet';
 local settings = import '../../Settings.libsonnet';
+
+local numberCell(button) = {
+  Cell: button {
+    params: { fontSize: fonts.numericButtonTextFontSize } + button.params
+      + (if utils.numericActionNeedSymbol(settings.keyboardLayout) then {
+        action: utils.replaceCharacterToSymbolRecursive(button.params.action),
+        preediting: { action: button.params.action },
+      } else {}),
+  },
+  style: basicStyle.alphabeticStyle,
+  extraParam: { needHint: false },
+};
 
 // 窄 VStack 宽度样式
 local narrowVStackStyle = {
@@ -41,37 +54,40 @@ local numericLayout = {
         style: narrowVStackStyle.name,
         subviews: [
           { Cell: numeric9Buttons.numericSymbolsCollection.name, },
-          { Cell: commonButtons.gotoPrimaryKeyboardButton.name, },
+          {
+            Cell: commonButtons.gotoPrimaryKeyboardButton { params+: { size: { height: '1/4' } } },
+            style: basicStyle.colorStyle,
+          },
         ],
       },
     },
     {
       VStack: {
         subviews: [
-          { Cell: numeric9Buttons.oneButton.name, },
-          { Cell: numeric9Buttons.fourButton.name, },
-          { Cell: numeric9Buttons.sevenButton.name, },
-          { Cell: numeric9Buttons.numericSpaceButton.name, },
+          numberCell(numeric9Buttons.oneButton),
+          numberCell(numeric9Buttons.fourButton),
+          numberCell(numeric9Buttons.sevenButton),
+          { Cell: numeric9Buttons.numericSpaceButton, style: basicStyle.systemStyle },
         ],
       },
     },
     {
       VStack: {
         subviews: [
-          { Cell: numeric9Buttons.twoButton.name, },
-          { Cell: numeric9Buttons.fiveButton.name, },
-          { Cell: numeric9Buttons.eightButton.name, },
-          { Cell: numeric9Buttons.zeroButton.name, },
+          numberCell(numeric9Buttons.twoButton),
+          numberCell(numeric9Buttons.fiveButton),
+          numberCell(numeric9Buttons.eightButton),
+          numberCell(numeric9Buttons.zeroButton),
         ],
       },
     },
     {
       VStack: {
         subviews: [
-          { Cell: numeric9Buttons.threeButton.name, },
-          { Cell: numeric9Buttons.sixButton.name, },
-          { Cell: numeric9Buttons.nineButton.name, },
-          { Cell: numeric9Buttons.dotButton.name, },
+          numberCell(numeric9Buttons.threeButton),
+          numberCell(numeric9Buttons.sixButton),
+          numberCell(numeric9Buttons.nineButton),
+          { Cell: numeric9Buttons.dotButton, style: basicStyle.systemStyle },
         ],
       },
     },
@@ -79,10 +95,10 @@ local numericLayout = {
       VStack: {
         style: narrowVStackStyle.name,
         subviews: [
-          { Cell: commonButtons.backspaceButton.name, },
-          { Cell: numeric9Buttons.numericEqualButton.name, },
-          { Cell: numeric9Buttons.numericColonButton.name, },
-          { Cell: commonButtons.enterButton.name, },
+          { Cell: commonButtons.backspaceButton, style: basicStyle.systemStyle },
+          { Cell: numeric9Buttons.numericEqualButton, style: basicStyle.systemStyle },
+          { Cell: numeric9Buttons.numericColonButton, style: basicStyle.systemStyle },
+          { Cell: commonButtons.enterButton, style: basicStyle.systemStyle },
         ],
       },
     },
@@ -128,32 +144,6 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + totalKeyboardLayout(isPortrait)
-  // number Buttons
-  + std.foldl(
-    function(acc, button) acc +
-      basicStyle.newAlphabeticButton(
-        button.name,
-        isDark,
-        {
-          fontSize: fonts.numericButtonTextFontSize,
-        }
-        + button.params
-        + (
-          if utils.numericActionNeedSymbol(settings.keyboardLayout) then
-          {
-            action: utils.replaceCharacterToSymbolRecursive(button.params.action),
-            preediting: {
-              action: button.params.action,
-            },
-          }
-          else {}
-        ),
-        needHint=false,
-        style=std.get(button, 'style', {}),
-      ),
-    numeric9Buttons.numericButtons,
-    {})
 
   + {
     [numeric9Buttons.numericSymbolsCollection.name]:
@@ -164,30 +154,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=false, extraParams={}) 
       utils.newBackgroundStyle(style=basicStyle.systemButtonBackgroundStyleName)
       + numeric9Buttons.numericCategorySymbolCollection.params + extraParams,
   }
-  + std.foldl(
-    function(acc, button) acc +
-      basicStyle.newSystemButton(
-        button.name,
-        isDark,
-        button.params,
-        style=std.get(button, 'style', {}),
-      ),
-    [
-      numeric9Buttons.numericSpaceButton,
-      numeric9Buttons.dotButton,
-      commonButtons.backspaceButton,
-      numeric9Buttons.numericEqualButton,
-      numeric9Buttons.numericColonButton,
-      commonButtons.enterButton,
-    ],
-    basicStyle.newColorButton(
-        commonButtons.gotoPrimaryKeyboardButton.name,
-        isDark,
-        commonButtons.gotoPrimaryKeyboardButton.params + {
-          size: { height: '1/4' },
-        },
-      style=std.get(commonButtons.gotoPrimaryKeyboardButton, 'style', {}),
-    ));
+  + keyboardLayoutBuilder.newStackedLayout(totalKeyboardLayout(isPortrait).keyboardLayout, isDark);
 
 local backgroundInsets(isPad=false) = if !isPad then
 {

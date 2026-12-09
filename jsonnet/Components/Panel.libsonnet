@@ -1,4 +1,4 @@
-local rowLayout = import '../Styles/RowLayout.libsonnet';
+local keyboardLayoutBuilder = import '../Styles/KeyboardLayout.libsonnet';
 local toolbarParams = import '../Buttons/Toolbar.libsonnet';
 local basicStyle = import '../Styles/BasicStyle.libsonnet';
 local utils = import '../Utils/Utils.libsonnet';
@@ -7,18 +7,18 @@ local keyboardLayout =
   [
     { HStack: {
       subviews: [
-        { Cell: toolbarParams.toolbarButton.toolbarHamster3Button, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarKeyboardDefinition, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarFeedbackButton, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarCheckUpdateButton, style: 'floating' },
+        { Cell: toolbarParams.toolbarButton.toolbarHamster3Button, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarKeyboardDefinition, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarFeedbackButton, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarCheckUpdateButton, style: basicStyle.floatingStyle },
       ],
     } },
     { HStack: {
       subviews: [
-        { Cell: toolbarParams.toolbarButton.toolbarSkinButton, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarSkinPreference, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarUploadButton, style: 'floating' },
-        { Cell: toolbarParams.toolbarButton.toolbarToggleEmbeddedButton, style: 'floating' },
+        { Cell: toolbarParams.toolbarButton.toolbarSkinButton, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarSkinPreference, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarUploadButton, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarToggleEmbeddedButton, style: basicStyle.floatingStyle },
       ],
     } },
   ];
@@ -32,7 +32,7 @@ local newKeyLayout(isDark=false, isPortrait=false) =
       }
       + utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout, isDark);
+  + keyboardLayoutBuilder.newRowLayout(keyboardLayout, isDark);
 
 {
   new(isDark=false, isPad=false, isPortrait=false):

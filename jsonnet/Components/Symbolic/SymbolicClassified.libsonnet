@@ -1,3 +1,4 @@
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local symbolicButtons = import '../../Buttons/LayoutSymbolicClassified.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
 local basicStyle = import '../../Styles/BasicStyle.libsonnet';
@@ -18,8 +19,8 @@ local lastRowHStackStyle = {
   },
 };
 
-local keyboardLayout = {
-  keyboardLayout: [
+local keyboardLayout(isDark) =
+  [
     {
       HStack: {
         subviews: [
@@ -32,16 +33,29 @@ local keyboardLayout = {
       HStack: {
         style: lastRowHStackStyle.name,
         subviews: [
-          { Cell: commonButtons.gotoPrimaryKeyboardButton.name },
-          { Cell: symbolicButtons.pageUp.name },
-          { Cell: symbolicButtons.pageDown.name },
-          { Cell: symbolicButtons.lockButton.name },
-          { Cell: commonButtons.backspaceButton.name },
+          { Cell: commonButtons.gotoPrimaryKeyboardButton, style: basicStyle.colorStyle },
+          { Cell: symbolicButtons.pageUp, style: basicStyle.systemStyle },
+          { Cell: symbolicButtons.pageDown, style: basicStyle.systemStyle },
+          {
+            Cell: symbolicButtons.lockButton {
+              params+: {
+                foregroundStyle: {
+                  unlockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, {
+                    systemImageName: { ios: 'lock.open', android: 'lock_open' },
+                  }),
+                  lockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, {
+                    systemImageName: { ios: 'lock', android: 'lock' },
+                  }),
+                },
+              },
+            },
+            style: basicStyle.systemStyle,
+          },
+          { Cell: commonButtons.backspaceButton, style: basicStyle.systemStyle },
         ],
       },
     },
-  ],
-};
+  ];
 
 local newKeyLayout(isDark=false, isPad=false, isPortrait=true, extraParams={}) =
   {
@@ -51,7 +65,6 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, extraParams={}) =
       + if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + keyboardLayout
 
   // Collection cells
   + basicStyle.newClassifiedCollection(
@@ -66,33 +79,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, extraParams={}) =
 
   + symbolicButtons.dataSource
 
-  // System buttons
-  + std.foldl(
-    function(acc, button) acc +
-      basicStyle.newSystemButton(button.name, isDark, button.params, style=std.get(button, 'style', {})),
-    [
-      symbolicButtons.pageUp,
-      symbolicButtons.pageDown,
-      commonButtons.backspaceButton,
-    ],
-    basicStyle.newSystemButton(
-      symbolicButtons.lockButton.name,
-      isDark,
-      symbolicButtons.lockButton.params + {
-        foregroundStyle: {
-          unlockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, { systemImageName: { ios: 'lock.open', android: 'lock_open'} }),
-          lockButtonForegroundStyle: basicStyle.newSystemButtonForegroundStyle(isDark, { systemImageName: { ios: 'lock', android: 'lock'} }),
-        },
-      },
-      style=std.get(symbolicButtons.lockButton, 'style', {}),
-    ))
-
-  + basicStyle.newColorButton(
-    commonButtons.gotoPrimaryKeyboardButton.name,
-    isDark,
-    commonButtons.gotoPrimaryKeyboardButton.params,
-    style=std.get(commonButtons.gotoPrimaryKeyboardButton, 'style', {}),
-  );
+  + keyboardLayoutBuilder.newStackedLayout(keyboardLayout(isDark), isDark);
 
 {
   new(isDark, isPad, isPortrait):

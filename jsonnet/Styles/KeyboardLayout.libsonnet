@@ -5,21 +5,37 @@ local utils = import '../Utils/Utils.libsonnet';
 
 local renderButton(cell, isDark, totalWeight) =
   local button = cell.Cell;
-  local style = std.get(cell, 'style', 'alphabetic');
+  local style = std.get(cell, 'style', basicStyle.alphabeticStyle);
   local extra = std.get(cell, 'extraParam', {});
   local params = button.params + utils.excludeProperties(extra, ['needHint', 'swipeTextFollowSetting'])
                  + (if totalWeight == null then {} else {
                      size+: { width: { percentage: std.get(cell, 'weight', 1) / totalWeight } },
                    });
-  local kind = if std.isObject(style) then style.kind else style;
-  if kind == 'floating' then basicStyle.newFloatingKeyboardButton(button.name, isDark, params)
-  else
-    assert std.member(['alphabetic', 'system', 'color'], kind) : 'Unknown button style: ' + kind;
-    basicStyle.buildButton(button.name, kind, isDark, params,
-      needHint=kind == 'alphabetic' && std.get(extra, 'needHint', true),
-      swipeTextFollowSetting=std.get(extra, 'swipeTextFollowSetting', true),
-      layoutStyle=if std.isObject(style) then style else null,
-      buttonStyle=std.get(button, 'style', {}));
+  style.renderButton(button.name, isDark, params,
+    needHint=std.get(extra, 'needHint', true),
+    swipeTextFollowSetting=std.get(extra, 'swipeTextFollowSetting', true),
+    buttonStyle=std.get(button, 'style', {}));
+
+local renderStackedViews(views, isDark) =
+  local rendered = [
+    if 'Cell' in view && std.isObject(view.Cell) then {
+      view: { Cell: view.Cell.name },
+      defs: renderButton(view, isDark, null),
+    } else
+      local stack = if 'HStack' in view then 'HStack' else if 'VStack' in view then 'VStack' else null;
+      if stack != null && 'subviews' in view[stack] then
+        local children = renderStackedViews(view[stack].subviews, isDark);
+        {
+          view: view + { [stack]+: { subviews: children.views } },
+          defs: children.defs,
+        }
+      else { view: view, defs: {} }
+    for view in views
+  ];
+  {
+    views: [item.view for item in rendered],
+    defs: std.foldl(function(acc, item) acc + item.defs, rendered, {}),
+  };
 
 local indices(items) = std.range(0, std.length(items) - 1);
 local epsilon = 1e-9;
@@ -78,12 +94,20 @@ local splitRow(items, rowIndex, names, gapPercent, overlapPercent) =
   std.flattenArrays([segments(i) for i in indices(items)]);
 
 {
-  width(value): { size: { width: value } },
-
-  bottomLeftButtons(button, style='system', widthWithGlobe=0.15, defaultWidth={ percentage: 0.2 }): [
-    { Cell: button, style: style, extraParam: $.width(if settings.showGlobeButton then { percentage: widthWithGlobe } else defaultWidth) },
+  bottomLeftButtons(button, style=basicStyle.systemStyle, widthWithGlobe=0.15, defaultWidth={ percentage: 0.2 }): [
+    {
+      Cell: button,
+      style: style,
+      extraParam: {
+        size: { width: if settings.showGlobeButton then { percentage: widthWithGlobe } else defaultWidth },
+      },
+    },
   ] + (if settings.showGlobeButton then [
-    { Cell: commonButtons.iOSNextKeyboardButton, style: 'system', extraParam: $.width({ percentage: 0.1 }) },
+    {
+      Cell: commonButtons.iOSNextKeyboardButton,
+      style: basicStyle.systemStyle,
+      extraParam: { size: { width: { percentage: 0.1 } } },
+    },
   ] else []),
 
   space(button, label, isDark): {
@@ -91,7 +115,11 @@ local splitRow(items, rowIndex, names, gapPercent, overlapPercent) =
     extraParam: { needHint: false },
   },
 
-  new(rows, isDark, needSplit=false, gapPercent=0.3, overlapPercent=0.4):
+  newStackedLayout(views, isDark):
+    local rendered = renderStackedViews(views, isDark);
+    { keyboardLayout: rendered.views } + rendered.defs,
+
+  newRowLayout(rows, isDark, needSplit=false, gapPercent=0.3, overlapPercent=0.4):
     assert !needSplit || (gapPercent >= 0 && gapPercent < 1) : 'gapPercent must be in [0, 1)';
     assert !needSplit || (overlapPercent >= 0 && overlapPercent <= 0.5) : 'overlapPercent must be in [0, 0.5]';
     local names = std.flattenArrays([[c.Cell.name for c in r.HStack.subviews] for r in rows]);

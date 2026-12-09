@@ -1,4 +1,4 @@
-local rowLayout = import '../../Styles/RowLayout.libsonnet';
+local keyboardLayoutBuilder = import '../../Styles/KeyboardLayout.libsonnet';
 local buttons = import '../../Buttons/Layout26.libsonnet';
 local commonButtons = import '../../Buttons/Common.libsonnet';
 local settings = import '../../Settings.libsonnet';
@@ -68,7 +68,7 @@ local keyboardLayout(isDark, keyboardType) =
         {
           Cell: prepare(commonButtons.shiftButton),
           weight: if shifted then 1 else 1.5,
-          style: 'system',
+          style: basicStyle.systemStyle,
           extraParam: (if shifted then {} else { bounds: { width: '151/168.75', alignment: 'left' } }),
         },
         letter(buttons.zButton),
@@ -81,24 +81,24 @@ local keyboardLayout(isDark, keyboardType) =
         {
           Cell: prepare(commonButtons.backspaceButton),
           weight: if shifted then 2 else 1.5,
-          style: 'system',
+          style: basicStyle.systemStyle,
           extraParam: (if shifted then {} else { bounds: { width: '151/168.75', alignment: 'right' } }),
         },
       ],
     } },
     { HStack: {
-      subviews: rowLayout.bottomLeftButtons(prepare(commonButtons.numericButton), defaultWidth='225/1125') + [
+      subviews: keyboardLayoutBuilder.bottomLeftButtons(prepare(commonButtons.numericButton), defaultWidth='225/1125') + [
         {
           Cell: prepare(commonButtons.commaButton),
-          extraParam: rowLayout.width('112.5/1125') + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
+          extraParam: { size: { width: '112.5/1125' } } + basicStyle.hintStyleSize + { swipeTextFollowSetting: false },
         },
-        rowLayout.space(prepare(commonButtons.spaceButton), spaceLabel, isDark),
+        keyboardLayoutBuilder.space(prepare(commonButtons.spaceButton), spaceLabel, isDark),
         {
           Cell: prepare(getSwitchButton(keyboardType)),
-          style: 'system',
-          extraParam: rowLayout.width('112.5/1125'),
+          style: basicStyle.systemStyle,
+          extraParam: { size: { width: '112.5/1125' } },
         },
-        { Cell: prepare(commonButtons.enterButton), style: 'color', extraParam: rowLayout.width('250/1125') },
+        { Cell: prepare(commonButtons.enterButton), style: basicStyle.colorStyle, extraParam: { size: { width: '250/1125' } } },
       ],
     } },
   ];
@@ -109,7 +109,7 @@ local newKeyLayout(isDark=false, isPad=false, isPortrait=true, keyboardType=Keyb
     keyboardHeight: if isPortrait then keyboardHeightVar.portrait else keyboardHeightVar.landscape,
     keyboardStyle: utils.newBackgroundStyle(style=basicStyle.keyboardBackgroundStyleName),
   }
-  + rowLayout.new(keyboardLayout(isDark, keyboardType), isDark, needSplit=needSplit);
+  + keyboardLayoutBuilder.newRowLayout(keyboardLayout(isDark, keyboardType), isDark, needSplit=needSplit);
 
 {
   // 枚举键盘类型
