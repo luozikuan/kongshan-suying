@@ -161,12 +161,6 @@ local commonButtons = import './Common.libsonnet';
     },
   },
 
-  letterButtons: [
-    self.qButton, self.tButton, self.lButton, self.nButton, self.cButton,
-    self.jButton, self.eButton, self.oButton, self.yButton, self.zButton,
-    self.xButton, self.wButton, self.aButton, self.sButton,
-  ],
-
   commaButton: commonButtons.commaButton {
     name: 'commaButton',
     params: std.mergePatch(commonButtons.commaButton.params, {

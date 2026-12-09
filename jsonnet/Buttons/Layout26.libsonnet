@@ -350,13 +350,4 @@ local settings = import '../Settings.libsonnet';
       ],
     },
   },
-
-  letterButtons: [
-    self.qButton, self.wButton, self.eButton, self.rButton, self.tButton,
-    self.yButton, self.uButton, self.iButton, self.oButton, self.pButton,
-    self.aButton, self.sButton, self.dButton, self.fButton, self.gButton,
-    self.hButton, self.jButton, self.kButton, self.lButton,
-    self.zButton, self.xButton, self.cButton, self.vButton, self.bButton,
-    self.nButton, self.mButton,
-  ],
 }

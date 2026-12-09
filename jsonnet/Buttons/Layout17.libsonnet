@@ -155,11 +155,4 @@ local settings = import '../Settings.libsonnet';
       swipeUp: { action: { character: '?' } },
     },
   },
-
-
-  letterButtons: [
-    self.hButton, self.sButton, self.zButton, self.bButton, self.xButton, self.mButton,
-    self.lButton, self.dButton, self.yButton, self.wButton, self.jButton, self.nButton,
-    self.cButton, self.qButton, self.gButton, self.fButton, self.tButton,
-  ],
 }

@@ -310,23 +310,6 @@ local commonButtons = import './Common.libsonnet';
     },
   },
 
-  // 所有注音按鍵
-  letterButtons: [
-    // 第一行（11 鍵）：數字鍵
-    self.bpmfOneButton, self.bpmfTwoButton, self.bpmfThreeButton, self.bpmfFourButton, self.bpmfFiveButton,
-    self.bpmfSixButton, self.bpmfSevenButton, self.bpmfEightButton, self.bpmfNineButton, self.bpmfZeroButton,
-    self.bpmfDashButton,
-    // 第二行（10 鍵）：QWERTY
-    self.qButton, self.wButton, self.eButton, self.rButton, self.tButton,
-    self.yButton, self.uButton, self.iButton, self.oButton, self.pButton,
-    // 第三行（10 鍵）：ASDF
-    self.aButton, self.sButton, self.dButton, self.fButton, self.gButton,
-    self.hButton, self.jButton, self.kButton, self.lButton, self.bpmfSemicolonButton,
-    // 第四行（10 鍵）：ZXCV
-    self.zButton, self.xButton, self.cButton, self.vButton, self.bButton,
-    self.nButton, self.mButton, self.bpmfCommaButton, self.bpmfPeriodButton, self.bpmfSlashButton,
-  ],
-
   commaButton: {
     name: 'commaButton',
     params: {

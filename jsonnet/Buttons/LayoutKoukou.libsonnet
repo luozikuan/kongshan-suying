@@ -149,10 +149,4 @@
       swipeUp: { action: { character: '?' } },
     },
   },
-
-  letterButtons: [
-    self.zButton, self.sButton, self.cButton, self.fButton, self.wButton, self.mButton,
-    self.lButton, self.dButton, self.yButton, self.nButton, self.jButton, self.tButton,
-    self.pButton, self.qButton, self.gButton, self.bButton, self.xButton,
-  ],
 }
