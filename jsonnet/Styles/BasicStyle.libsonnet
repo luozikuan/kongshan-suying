@@ -670,15 +670,6 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
 local newToolbarButton(name, isDark=false, params={}) =
   buildButton(name, 'toolbar', isDark, params);
 
-local newAlphabeticButton(name, isDark=false, params={}, needHint=true, swipeTextFollowSetting=true, style={}) =
-  buildButton(name, 'alphabetic', isDark, params, needHint, swipeTextFollowSetting, buttonStyle=style);
-
-local newSystemButton(name, isDark=false, params={}, style={}) =
-  buildButton(name, 'system', isDark, params, buttonStyle=style);
-
-local newColorButton(name, isDark=false, params={}, style={}) =
-  buildButton(name, 'color', isDark, params, buttonStyle=style);
-
 local spaceButtonRimeSchemaForegroundStyleName = 'spaceButtonRimeSchemaForegroundStyle';
 local newSpaceButtonRimeSchemaForegroundStyle(schemaNameText, isDark=false) =
   {
@@ -779,10 +770,6 @@ local rowStyle(kind) = presets[kind] + {
   toolbarSlideButtonsName: toolbarSlideButtonsName,
   newToolbarSlideButtons: newToolbarSlideButtons,
   newToolbarButton: newToolbarButton,
-
-  newAlphabeticButton: newAlphabeticButton,
-  newSystemButton: newSystemButton,
-  newColorButton: newColorButton,
 
   newSystemButtonForegroundStyle: newSystemButtonForegroundStyle,
 
