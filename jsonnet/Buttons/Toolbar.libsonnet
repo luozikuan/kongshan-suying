@@ -229,10 +229,10 @@ local settings = import '../Settings.libsonnet';
         text: '同步',
       },
     },
-    toolbarToggleEmbeddedButton: {
-      name: 'toolbarToggleEmbeddedButton',
+    toolbarToggleInlineMode: {
+      name: 'toolbarToggleInlineMode',
       params: {
-        action: { shortcut: '#toggleEmbeddedInputMode' },
+        action: { shortcut: '#toggleInlineMode' },
         systemImageName: { ios: 'square.and.pencil', android: 'edit_square'},
         text: '内嵌',
       },

@@ -18,7 +18,7 @@ local keyboardLayout =
         { Cell: toolbarParams.toolbarButton.toolbarSkinButton, style: basicStyle.floatingStyle },
         { Cell: toolbarParams.toolbarButton.toolbarSkinPreference, style: basicStyle.floatingStyle },
         { Cell: toolbarParams.toolbarButton.toolbarUploadButton, style: basicStyle.floatingStyle },
-        { Cell: toolbarParams.toolbarButton.toolbarToggleEmbeddedButton, style: basicStyle.floatingStyle },
+        { Cell: toolbarParams.toolbarButton.toolbarToggleInlineMode, style: basicStyle.floatingStyle },
       ],
     } },
   ];
