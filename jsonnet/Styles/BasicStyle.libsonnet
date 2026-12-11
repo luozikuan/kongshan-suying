@@ -14,6 +14,7 @@ local swipeTextCenterNameToCenter = {
   'bottomLeft':  { x: 0.25, y: 0.75 },
   'bottomRight': { x: 0.75, y: 0.75 },
   'hide':        null,
+  'disabled':    null,
 };
 
 local swipeUpTextCenter = std.get(swipeTextCenterNameToCenter, settings.swipeUpTextCenter, null);
@@ -502,48 +503,58 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
   local alphabetic = kind == 'alphabetic';
   local toolbar = kind == 'toolbar';
   local mainName = name + 'ForegroundStyle';
-  local showUp = toolbar || (alphabetic && (!swipeTextFollowSetting || swipeUpTextCenter != null));
-  local showDown = toolbar || (alphabetic && (!swipeTextFollowSetting || swipeDownTextCenter != null));
+  local direction(key, name, setting, center, defaultPosition) = {
+    key: key,
+    direction: name,
+    disabled: swipeTextFollowSetting && setting == 'disabled',
+    show: !self.disabled && (toolbar || (alphabetic && (!swipeTextFollowSetting || center != null))),
+    center: if swipeTextFollowSetting then center else swipeTextCenterNameToCenter[defaultPosition],
+  };
   local directions = [
-    { key: 'swipeUp', direction: 'Up', show: showUp, center: swipeUpTextCenter },
-    { key: 'swipeDown', direction: 'Down', show: showDown, center: swipeDownTextCenter },
+    direction('swipeUp', 'Up', settings.swipeUpTextCenter, swipeUpTextCenter, 'top'),
+    direction('swipeDown', 'Down', settings.swipeDownTextCenter, swipeDownTextCenter, 'bottom'),
   ];
+  local disabledSwipeFields = std.flattenArrays([
+    [d.key, d.key + 'Action', d.key + 'ForegroundStyle'] for d in directions if d.disabled
+  ]);
+  local withoutDisabledSwipes(p) = std.foldl(std.objectRemoveKey, disabledSwipeFields, p);
+  local buttonParams = withoutDisabledSwipes(params);
   local visibleSwipes(p) = [d for d in directions if d.show && d.key in p];
   local swipeName(d, suffix='') = generateSwipeForegroundStyleName(name, d.direction, suffix);
   local swipes(p) = { [d.key + 'Action']: p[d.key].action for d in directions if d.key in p && 'action' in p[d.key] };
   local hints(suffix, p, active=style) =
     // 常态气泡提供已配置的滑动文字，状态气泡沿用键帽的显示设置。
-    hintReferences(name + suffix, p, std.get(params, 'hintStyle', {}), isDark,
-                   suffix == '' || showUp, suffix == '' || showDown, active);
+    hintReferences(name + suffix, p, withoutDisabledSwipes(std.get(buttonParams, 'hintStyle', {})), isDark,
+                   suffix == '' || directions[0].show, suffix == '' || directions[1].show, active);
 
   // 常态的按键字段与同级样式定义分开收集。
-  assert ('foregroundStyleName' in params) == ('foregroundStyle' in params) : 'foregroundStyleName 和 foregroundStyle 必须一起提供';
-  local layers = std.get(params, 'foregroundStyleName', [mainName]);
+  assert ('foregroundStyleName' in buttonParams) == ('foregroundStyle' in buttonParams) : 'foregroundStyleName 和 foregroundStyle 必须一起提供';
+  local layers = std.get(buttonParams, 'foregroundStyleName', [mainName]);
   local foregroundNames = if 'foreground' in buttonStyle && !std.member(layers, mainName) then [mainName] else layers;
   assert std.isArray(foregroundNames) : 'foregroundStyleName 必须是数组';
-  local baseBackground = background(style.background, params, '');
+  local baseBackground = background(style.background, buttonParams, '');
   local bg = baseBackground.name;
   assert toolbar || std.isString(bg) : 'backgroundStyleName 必须是字符串';
-  local menu = if toolbar then { fields: {}, refs: {} } else longPress(name, params, isDark);
-  local grid = if toolbar then { fields: {}, refs: {} } else longPressGrid(name, params, isDark);
-  local base = utils.extractProperties(params, ['size', 'bounds', 'action', 'repeatAction'])
+  local menu = if toolbar then { fields: {}, refs: {} } else longPress(name, buttonParams, isDark);
+  local grid = if toolbar then { fields: {}, refs: {} } else longPressGrid(name, buttonParams, isDark);
+  local base = utils.extractProperties(buttonParams, ['size', 'bounds', 'action', 'repeatAction'])
     + {
       [if !toolbar then 'backgroundStyle']: bg,
-      foregroundStyle: foregroundNames + (if toolbar then [] else [swipeName(d) for d in visibleSwipes(params)]),
+      foregroundStyle: foregroundNames + (if toolbar then [] else [swipeName(d) for d in visibleSwipes(buttonParams)]),
       [if needHint then 'hintStyle']: name + 'HintStyle',
       [if alphabetic then 'animation']: [buttonAnimationName],
-    } + (if toolbar then {} else swipes(params)) + menu.fields + grid.fields;
-  local legacyForeground = std.get(params, 'foregroundStyle', {});
-  local mainForeground = if toolbar then newToolbarButtonForegroundStyle(isDark, params)
-                         else resolveMain(style.foreground, params, {}, isDark);
-  local baseRefs = (if toolbar then {} else std.get(params, 'backgroundStyle', {})) + {
+    } + (if toolbar then {} else swipes(buttonParams)) + menu.fields + grid.fields;
+  local legacyForeground = std.get(buttonParams, 'foregroundStyle', {});
+  local mainForeground = if toolbar then newToolbarButtonForegroundStyle(isDark, buttonParams)
+                         else resolveMain(style.foreground, buttonParams, {}, isDark);
+  local baseRefs = (if toolbar then {} else std.get(buttonParams, 'backgroundStyle', {})) + {
     [if std.member(foregroundNames, mainName) then mainName]:
       mainForeground,
   } + (if 'foreground' in buttonStyle then std.objectRemoveKey(legacyForeground, mainName) else legacyForeground)
     + (if toolbar then {} else baseBackground.refs)
-    + (if needHint then hints('', params) else {})
-    + { [swipeName(d)]: resolve(style[d.key], { center: d.center } + params[d.key], isDark)
-        for d in visibleSwipes(params) if !toolbar }
+    + (if needHint then hints('', buttonParams) else {})
+    + { [swipeName(d)]: resolve(style[d.key], { center: d.center } + buttonParams[d.key], isDark)
+        for d in visibleSwipes(buttonParams) if !toolbar }
     + menu.refs + grid.refs;
 
   local asLayers(value) = if value == null then [] else if std.isArray(value) then value else [value];
@@ -557,13 +568,14 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
     'hintStyle', 'hintSymbolsStyle', 'hintSymbolsGridStyle', 'animation', 'disabled', 'split',
   ];
   local root = {
-    node: base, params: params, style: style,
+    node: base, params: buttonParams, style: style,
     main: mainName, mainForeground: mainForeground, upper: false,
     swipes: { [d.key]: swipeName(d) for d in directions },
   };
 
   // 每个覆盖块只输出自身的改动，生成的样式定义仍放在文件顶层。
-  local override(p, parent, suffix, uppercased=false) =
+  local override(params, parent, suffix, uppercased=false) =
+    local p = withoutDisabledSwipes(params);
     local patch = std.get(p, 'style', {});
     local active = std.mergePatch(parent.style, patch);
     local effective = inheritDisplay(parent.params, p);
@@ -653,8 +665,8 @@ local buildButton(name, kind, isDark, params, needHint=false, swipeTextFollowSet
       refs: upper.refs + locked.refs + editing.refs,
     };
 
-  local baseCases = caseOverrides(params, root, '', useStyleDefaults=true);
-  local entries = std.get(params, 'states', []);
+  local baseCases = caseOverrides(buttonParams, root, '', useStyleDefaults=true);
+  local entries = std.get(buttonParams, 'states', []);
   local states = [
     local entry = entries[i];
     assert std.isObject(std.get(entry, 'when', null)) : 'states 中的每条规则必须提供 when 对象';
