@@ -76,10 +76,15 @@ local splitRow(items, rowIndex, names, gapPercent, overlapPercent) =
     else
       local left = (0.5 - start) / widths[i];
       local right = 1 - left;
-      // Keep both pieces of a space key flush with the edges of the central gap.
       local isSpace = std.get(button, 'action', null) == 'space';
-      if !isSpace && left + epsilon < overlapPercent then [gap(gapPercent), original(full)]
-      else if !isSpace && right + epsilon < overlapPercent then [original(full), gap(gapPercent)]
+      // Absorb a hidden space segment into the gap to keep the other segment in place.
+      if left + epsilon < overlapPercent then [
+        gap(if isSpace then gapPercent + full * left else gapPercent),
+        original(if isSpace then full * right else full),
+      ] else if right + epsilon < overlapPercent then [
+        original(if isSpace then full * left else full),
+        gap(if isSpace then gapPercent + full * right else gapPercent),
+      ]
       else
         local fits = !isSpace && full <= gapPercent + epsilon;
         local copy = unusedName(name + 'Split', names);
