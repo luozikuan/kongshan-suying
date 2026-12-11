@@ -29,7 +29,7 @@ asdfghjkl 按键
 zxcvbnm 按键
     ]~$ 下滑功能，z撤销、x剪切、c复制、v粘贴
 
-backspace 输入中上滑可删除一个音节
+backspace 上滑清空输入框文本，下滑撤销
 123 上滑切换符号键盘，下滑切换 emoji 键盘
 逗号 上滑输入句号
 中/En 上滑切换方案
