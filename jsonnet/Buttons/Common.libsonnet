@@ -11,6 +11,7 @@
 local colors = import '../Constants/Colors.libsonnet';
 local fonts = import '../Constants/Fonts.libsonnet';
 local settings = import '../Settings.libsonnet';
+local basicStyle = import '../Styles/BasicStyle.libsonnet';
 
 {
   local root = self,
@@ -103,8 +104,7 @@ local settings = import '../Settings.libsonnet';
 
       preediting: {
         text: '确认',
-        backgroundStyle: 'systemButtonBackgroundStyle',
-        normalColor: colors.systemButtonForegroundColor,
+        style: basicStyle.systemStyle,
       },
     },
   },
