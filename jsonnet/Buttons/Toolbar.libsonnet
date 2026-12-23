@@ -108,6 +108,14 @@ local settings = import '../Settings.libsonnet';
         text: '命令',
       },
     },
+    toolbarQuickSymbolBarButton: {
+      name: 'toolbarQuickSymbolBarButton',
+      params: {
+        action: { shortcut: "#toggleSymbolBar" },
+        systemImageName: { ios: 'menubar.arrow.up.rectangle', android: 'top_panel_close'},
+        text: '快符',
+      },
+    },
     toolbarScriptButton: {
       name: 'toolbarScriptButton',
       params: {
@@ -211,14 +219,6 @@ local settings = import '../Settings.libsonnet';
         action: { openURL: 'hamster3://com.ihsiao.apps.hamster3/rime?action=deploy' },
         systemImageName: { ios: 'slider.horizontal.2.arrow.trianglehead.counterclockwise', android: 'reset_wrench'},
         text: '部署',
-      },
-    },
-    toolbarRimeInputSchemaButton: {
-      name: 'toolbarRimeInputSchemaButton',
-      params: {
-        action: { openURL: 'hamster3://com.ihsiao.apps.hamster3/inputSchema' },
-        systemImageName: { ios: 'list.bullet.rectangle.portrait', android: 'list_alt'},
-        text: '方案',
       },
     },
     toolbarRimeSyncButton: {
