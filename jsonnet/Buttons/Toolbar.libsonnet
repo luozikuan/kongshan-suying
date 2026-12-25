@@ -18,7 +18,7 @@ local settings = import '../Settings.libsonnet';
     height: 21,
     insets: {
       top: 2,
-      left: 4,
+      left: 12,
     },
     fontSize: fonts.preeditFontSize,
   },
